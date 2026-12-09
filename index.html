@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Krisis Simulasi Antrean v2.0</title>
+<meta name="claude:search" content="Simulator krisis antrean SPBU interaktif dengan tampilan 3D/2D, grafik, dan panel bertab bergaya ruang kendali gelap. Pengguna memutar ulang data krisis BBM Bali, mengganggu SPBU (pasokan, panic buying, operator), menjalankan protokol empat tahap dengan kartu aksi, lalu membandingkan hasil tanpa dan dengan protokol. Ada demo 5 menit, mode presentasi, dan analisis what-if. Mirip simulasi antrean, dasbor krisis, atau game manajemen SPBU.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruang kendali krisis yang tenang; satu tombol utama, sisanya tersimpan rapi.
+   IDEA: meja sutradara demo: maket SPBU di tengah, satu bilah "Lanjut" di bawah, panel bertab di kanan.
+   PICTURE: SPBU 3D yang digerakkan engine; antrean, mobil tangki, operator, papan stok.
+   COLOUR and TYPE: navy malam, putih, merah-biru-hijau (terinspirasi Pertamina); warna tahap tetap; Plus Jakarta Sans.
+   LAYOUT: visual besar kiri, panel bertab kanan, grafik + bilah sutradara satu baris di bawah; menumpuk di ponsel. */
+/* Theme: dark (default) and light. The resolved theme is set on <html> as class "lt" by app.js
+   (user choice in Menu, else the viewer's data-theme, else prefers-color-scheme). */
+:root{--bg:#07111f;--panel:#0d1a2e;--panel2:#13243d;--line:#22385a;--ink:#eef2f8;--mute:#9fb0c8;--red:#e3262d;--blue:#2b7de1;--green:#1f9d3a;--s0:#0aac23;--s1:#fbb315;--s2:#f18a59;--s3:#dc3c3d;--unk:#8792a2;
+ --top:#050d19;--card:#0b1729;--cardLine:#1b2e4a;--hud:rgba(5,13,25,.86);--hi:#1d3b66;--hiLine:#3d6db0;--hoverLine:#3d5d8e;--ink2:#cfe0f5;--pop:#0f1f36;--dock:#081222;--barLine:#15263f;--rowHi:#16304f;
+ --okBg:#10301b;--okLine:#2f7a3a;--okInk:#b6f0bf;--warnLine:#7a5208;--warnInk:#ffd98a;--badLine:#7d1416;--badInk:#ffb3b3;--badBg:#4a1a20;--callout:#10223b;--stageBg:#0a1424;--blueInk:#a9cdff;--shadow:rgba(0,0,0,.45);color-scheme:dark}
+html.lt{--bg:#eef2f7;--panel:#ffffff;--panel2:#eef3f9;--line:#d3dce8;--ink:#0f1d33;--mute:#5b6b82;
+ --top:#ffffff;--card:#f6f8fb;--cardLine:#dfe6ef;--hud:rgba(255,255,255,.9);--hi:#dbe8fb;--hiLine:#2b7de1;--hoverLine:#93b4e0;--ink2:#24406a;--pop:#ffffff;--dock:#f4f7fb;--barLine:#e2e8f0;--rowHi:#e3eefc;
+ --okBg:#e6f6ea;--okLine:#79c08a;--okInk:#17672b;--warnLine:#e0b65a;--warnInk:#8a5a00;--badLine:#e7a3a5;--badInk:#a5141a;--badBg:#fde8e8;--callout:#eef5ff;--stageBg:#dfe7f0;--blueInk:#1d5fae;--shadow:rgba(30,50,80,.18);color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid #7fb2ff;outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(330px,27vw,440px);grid-template-rows:58px minmax(0,1fr) auto;grid-template-areas:"top top" "stage side" "dock side"}
+#top{grid-area:top;display:flex;align-items:center;gap:12px;padding:0 14px;background:var(--top);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;flex:none}
+.brand b{font-weight:800;font-size:16px;letter-spacing:.01em;white-space:nowrap}
+.brand small{display:block;color:var(--mute);font-size:12px;white-space:nowrap}
+#tabs{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none;justify-content:center}
+#tabs button{flex:none;height:38px;padding:0 12px;border-radius:9px;border:1px solid transparent;background:none;color:var(--mute);font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+#tabs button span{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;background:var(--panel2);margin-right:6px;font-size:12px}
+#tabs button[aria-selected=true]{background:var(--panel2);border-color:var(--line);color:var(--ink)}
+.tbtn{height:38px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:700;font-size:13px;white-space:nowrap}
+.tbtn:hover{border-color:var(--hoverLine)}.tbtn.go{background:var(--green);border-color:var(--green);color:#fff}.tbtn.pri{background:var(--red);border-color:var(--red);color:#fff}
+#topR{display:flex;gap:6px;flex:none;position:relative}
+.pop{position:absolute;z-index:45;min-width:250px;padding:6px;border-radius:12px;background:var(--pop);border:1px solid var(--hoverLine);box-shadow:0 14px 40px var(--shadow);display:none}
+.pop.on{display:block}
+.pop button{display:block;width:100%;text-align:left;padding:9px 10px;border:0;border-radius:8px;background:none;cursor:pointer;font-size:13px}
+.pop button:hover,.pop button:focus-visible{background:var(--hi)}
+.pop button small{display:block;color:var(--mute);font-size:11.5px;font-weight:500}
+.pop hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+#menuPop{right:0;top:46px}
+.tbtn.ico{width:38px;padding:0;display:inline-grid;place-items:center}
+/* compact view (default). "Tampilan lengkap" in the Menu restores every tab, chart and note */
+#app.simple{grid-template-columns:minmax(0,1fr) clamp(300px,24vw,390px)}
+#app.simple .brand small,#app.simple #bPres,#app.simple #bCharts,#app.simple #tabs button span{display:none}
+#app.simple #sideBody>p.note:not(.keep),#app.simple #sideBody .tech{display:none}
+#app.simple #charts,#app.simple #charts.c4{grid-template-columns:repeat(2,minmax(0,1fr))}
+#app.simple #charts .cbox:nth-child(n+3){display:none}
+#app.simple .chips .chip:nth-child(n+3){display:none}
+#app.simple .tile:nth-child(4){display:none}
+#app.simple #disc{opacity:.75}
+html.lt #top{box-shadow:0 1px 0 var(--line)}
+html.lt .stagePill,html.lt .clockBox,html.lt .tile,html.lt #disc,html.lt .chip,html.lt .lbl{box-shadow:0 2px 10px rgba(20,40,70,.12)}
+html.lt #sceneCap{box-shadow:0 6px 24px rgba(20,40,70,.18)}
+</style>
+<div id="app" class="m1">
+<header id="top">
+ <div class="brand">
+  <svg width="24" height="28" viewBox="0 0 26 30" aria-hidden="true"><path d="M13 1C13 1 2 13.5 2 19.5a11 11 0 0 0 22 0C24 13.5 13 1 13 1z" fill="#e3262d"/><path d="M6 20.5c2.5-1.8 4.6 1.8 7 0s4.6-1.8 7 0" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>
+  <div><b>BEYOND THE QUEUE</b><small>Crisis Simulation Laboratory · Naik Cepat, Turun Pelan</small></div>
+ </div>
+ <nav id="tabs" role="tablist" aria-label="Mode simulasi">
+  <button role="tab" data-m="1" aria-selected="true" title="Data krisis Bali 1–22 Okt"><span>1</span>Replay<em class="lg"> Bali</em></button>
+  <button role="tab" data-m="2" aria-selected="false" title="SPBU berjalan seperti kejadian nyata; bisa diganggu sendiri"><span>2</span>Tanpa<em class="lg"> protokol</em></button>
+  <button role="tab" data-m="3" aria-selected="false" title="Tujuh indikator, verifikasi SBM, kartu aksi"><span>3</span>Dengan<em class="lg"> protokol</em></button>
+  <button role="tab" data-m="4" aria-selected="false" title="Tanpa vs dengan protokol, seed sama, KPI"><span>4</span>Bandingkan</button>
+ </nav>
+ <div id="topR">
+  <button class="tbtn go" id="bDemo" type="button">▶ Demo 5 menit</button>
+  <button class="tbtn" id="bPres" type="button">Presentasi</button>
+  <button class="tbtn ico" id="bTheme" type="button" title="Ganti tema terang / gelap (N)" aria-label="Ganti tema terang atau gelap"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 2.5a7.5 7.5 0 0 1 0 15z" fill="currentColor"/></svg></button>
+  <button class="tbtn" id="bMenu" type="button" aria-haspopup="true" aria-expanded="false">☰ Menu</button>
+  <div class="pop" id="menuPop" role="menu">
+   <button type="button" data-menu="ui" id="mUi">Tampilan lengkap<small>Semua tab, grafik, dan catatan teknis</small></button>
+   <button type="button" data-menu="theme" id="mTheme">Tema: otomatis<small>Ikuti perangkat; klik untuk terang atau gelap</small></button>
+   <button type="button" data-menu="pres">Mode presentasi<small>Huruf besar, kendali disembunyikan</small></button>
+   <hr>
+   <button type="button" data-menu="guide">Panduan singkat<small>Cara memakai simulator dalam 3 langkah</small></button>
+   <button type="button" data-menu="kpi">KPI protokol<small>Baseline Bali, target, hasil model, status</small></button>
+   <button type="button" data-menu="bcp">BCP SPBU<small>DRA, BIA, prosedur pemulihan</small></button>
+   <button type="button" data-menu="docs">Paket dan unduhan<small>Manual, cue sheet, asumsi, laporan uji, .json/.csv/.html</small></button>
+   <hr>
+   <button type="button" data-menu="shot">Tangkapan layar (P)</button>
+   <button type="button" data-menu="fs">Layar penuh (F)</button>
+   <button type="button" data-menu="keys">Pintasan papan ketik (H)</button>
+   <hr>
+   <button type="button" data-menu="emg">Reset darurat (0 0)<small>Kembali ke awal tanpa memuat ulang</small></button>
+  </div>
+ </div>
+</header>
+
+<style>
+#stage{grid-area:stage;position:relative;overflow:hidden;background:var(--stageBg)}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#stage #cv2d{display:none}#stage.v2 #cv2d{display:block}#stage.v2 canvas.cv3d{display:none}
+.hud{position:absolute;z-index:4;pointer-events:none}
+.hud>*{pointer-events:auto}
+#hudTL{left:12px;top:12px;display:flex;flex-direction:column;gap:6px;max-width:60%}
+.stagePill{display:inline-flex;align-items:center;gap:10px;padding:8px 14px 8px 10px;border-radius:12px;background:var(--hud);border:1px solid var(--line);backdrop-filter:blur(6px);align-self:flex-start}
+.stagePill i{width:14px;height:14px;border-radius:4px;flex:none}
+.stagePill b{font-size:20px;font-weight:800;letter-spacing:.02em}
+.stagePill small{color:var(--mute);font-size:12px;display:block;line-height:1.25}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:3px 9px;border-radius:999px;background:var(--hud);border:1px solid var(--line);font-size:12px;color:var(--ink2);white-space:nowrap}
+.chip.warn{border-color:var(--warnLine);color:var(--warnInk)}.chip.red{border-color:var(--badLine);color:var(--badInk)}.chip.ok{border-color:var(--okLine);color:var(--okInk)}
+#hudTR{right:12px;top:12px;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.clockBox{text-align:right;padding:8px 14px;border-radius:12px;background:var(--hud);border:1px solid var(--line)}
+#clock{font-size:22px;font-weight:800;line-height:1.1}
+#clockSub{color:var(--mute);font-size:12px}
+.viewRow{display:flex;gap:6px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--hiLine);border-radius:9px;overflow:hidden;background:var(--hud)}
+.seg button{height:32px;padding:0 12px;border:0;background:none;font-weight:800;font-size:13px;cursor:pointer;color:var(--ink2)}
+.seg button[aria-pressed=true]{background:#2b7de1;color:#fff}.seg button:disabled{opacity:.4;cursor:not-allowed}
+#camSel{height:32px;max-width:200px;padding:0 8px;border-radius:9px;border:1px solid var(--line);background:var(--hud);font-size:12.5px;cursor:pointer}
+#v3s{font-size:11.5px;display:none}#v3s.show{display:inline-block}
+#hudBL{left:12px;bottom:12px;display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100% - 300px)}
+.tile{min-width:118px;padding:8px 12px;border-radius:12px;background:var(--hud);border:1px solid var(--line)}
+.tile small{display:block;color:var(--mute);font-size:11.5px;white-space:nowrap}
+.tile b{font-size:20px;font-weight:800}
+.tile em{font-style:normal;font-size:11.5px;color:var(--mute);margin-left:4px}
+#sceneCap{left:50%;transform:translateX(-50%);bottom:84px;width:min(860px,calc(100% - 24px));text-align:center;padding:9px 16px;border-radius:12px;background:var(--hud);border:1px solid var(--hoverLine);display:none}
+#sceneCap.on{display:block}
+#sceneCap b{display:block;font-size:17px;font-weight:800}
+#sceneCap span{color:var(--ink2);font-size:13.5px}
+#disc{right:12px;bottom:12px;font-size:11px;color:var(--ink2);background:var(--hud);padding:4px 10px;border-radius:8px;max-width:280px;text-align:right;pointer-events:none}
+#labels{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;transform:translate(-50%,-100%);padding:3px 8px;border-radius:7px;background:var(--hud);border:1px solid var(--line);font-size:12px;white-space:nowrap;color:var(--ink)}
+.lbl.red{border-color:#dc3c3d;color:var(--badInk)}.lbl.y{border-color:var(--warnLine);color:var(--warnInk)}
+#inset{position:absolute;z-index:4;right:12px;top:118px;width:32%;aspect-ratio:16/10;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--stageBg);display:none}
+#inset canvas{position:absolute;inset:0;width:100%;height:100%}
+#inset .tag{position:absolute;left:8px;top:8px;z-index:2}
+#app.m4 #inset{display:block}
+#fx{position:absolute;inset:0;z-index:6;display:none;place-items:center;background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 2px,transparent 2px 5px),rgba(4,10,22,.72);pointer-events:none}
+#fx.on{display:grid}
+#fx div{text-align:center}#fx b{display:block;font-size:64px;font-weight:800;letter-spacing:.08em;color:#fff}#fx span{font-size:22px;color:var(--ink2)}
+#fx.on b{animation:rw .5s steps(2) infinite}@keyframes rw{50%{opacity:.55}}
+#loop{left:12px;top:130px;width:300px;display:none;padding:10px 12px;border-radius:12px;background:var(--hud);border:1px solid var(--line);font-size:12.5px}
+#loop.on{display:block}
+.lp{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);gap:4px;align-items:center;margin:6px 0;text-align:center}
+.lp div{padding:6px;border-radius:8px;border:1px solid var(--cardLine);background:var(--callout);font-size:11.5px;line-height:1.25}
+.lp div.hot{border-color:#dc3c3d;background:var(--badBg)}
+.lp span{color:var(--mute);font-size:14px}
+</style>
+<section id="stage" aria-label="Visualisasi SPBU">
+ <canvas id="cv2d" aria-label="Tampilan 2D SPBU"></canvas>
+ <div id="labels"></div>
+ <div id="hudTL" class="hud">
+  <div class="stagePill" id="stagePill"><i id="stageDot"></i><div><b id="stageName">NORMAL</b><small id="stageNote">—</small></div></div>
+  <div class="chips" id="chips"></div>
+ </div>
+ <div id="hudTR" class="hud">
+  <div class="clockBox"><div id="clock" class="num">—</div><div id="clockSub"></div></div>
+  <div class="viewRow"><span class="chip" id="v3s"></span><span class="seg" role="group" aria-label="Tampilan"><button type="button" id="bV3" aria-pressed="false">3D</button><button type="button" id="bV2" aria-pressed="true">2D</button></span><select id="camSel" aria-label="Kamera"></select></div>
+ </div>
+ <div id="loop" class="hud" aria-label="Lingkar panic buying"></div>
+ <div id="inset"><span class="chip tag" id="insetTag">Tanpa protokol (pembanding)</span><canvas id="cvInset" aria-label="Tampilan pembanding tanpa protokol"></canvas></div>
+ <div id="hudBL" class="hud"></div>
+ <div id="sceneCap" class="hud"><b id="capT"></b><span id="capS"></span></div>
+ <div id="fx"><div><b>⏪ REWIND</b><span id="fxT"></span></div></div>
+ <div id="disc" class="hud">Prototipe Akademik ALP Kelompok 9 — Bukan Sistem Operasional Resmi Pertamina</div>
+</section>
+
+<style>
+#side{grid-area:side;display:flex;flex-direction:column;background:var(--panel);border-left:1px solid var(--line);min-height:0}
+#sideTabs{display:flex;gap:4px;padding:10px 12px 8px;border-bottom:1px solid var(--line);flex:none;overflow-x:auto;scrollbar-width:none}
+#sideTabs button{flex:none;height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:none;font-weight:700;font-size:12.5px;cursor:pointer;color:var(--mute);white-space:nowrap}
+#sideTabs button[aria-selected=true]{background:var(--hi);border-color:var(--hiLine);color:var(--ink)}
+#sideBody{flex:1;overflow-y:auto;padding:10px 14px 24px;scrollbar-width:thin}
+#sideBody h2{font-size:15px;margin:14px 0 8px;font-weight:800}
+#sideBody h2:first-child{margin-top:2px}
+#sideBody h3{font-size:13px;margin:12px 0 6px;color:var(--ink2)}
+.note{color:var(--mute);font-size:12.5px;margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{padding:5px 6px;border-bottom:1px solid var(--cardLine);text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:11.5px}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.cur td{background:var(--rowHi)}
+.ind{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:2px 8px;padding:7px 8px;border:1px solid var(--cardLine);border-radius:10px;margin-bottom:6px;background:var(--card)}
+.ind .n{grid-row:span 2;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-weight:800;font-size:12px;color:#07111f}
+.ind b{font-size:13px}.ind .v{font-weight:800;font-size:14px;text-align:right;white-space:nowrap}
+.ind .d{grid-column:2/4;color:var(--mute);font-size:11.5px}
+.lv{display:inline-block;padding:0 7px;border-radius:6px;font-size:11px;font-weight:700;color:#07111f;white-space:nowrap}
+.grp{display:flex;gap:6px;margin:6px 0 8px}.grp div{flex:1;padding:6px 8px;border-radius:9px;background:var(--card);border:1px solid var(--cardLine);font-size:12px}
+.grp div b{display:block;font-size:13px}
+.card{border:1px solid var(--cardLine);border-left:4px solid var(--unk);border-radius:10px;padding:8px 10px;margin-bottom:6px;background:var(--card)}
+.card .h{display:flex;gap:8px;align-items:baseline;justify-content:space-between}
+.card .h b{font-size:13px}
+.card .m{color:var(--mute);font-size:11.5px}
+.card .st{font-size:11.5px;font-weight:700;white-space:nowrap}
+.card button{margin-top:6px}
+.sbtn{height:34px;padding:0 11px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-weight:600;font-size:12.5px;white-space:nowrap}
+.sbtn:hover{border-color:var(--hoverLine)}.sbtn.pri{background:var(--blue);border-color:var(--blue);color:#fff}.sbtn.go{background:var(--green);border-color:var(--green);color:#fff}
+.sbtn:disabled{opacity:.45;cursor:not-allowed}
+.sbtn.dirty{background:#c27a00;border-color:#ffb020;animation:pulse 1.4s ease-in-out infinite}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.log{font-size:12px;border:1px solid var(--cardLine);border-radius:10px;padding:4px 8px;background:var(--card)}
+.log div{padding:3px 0;border-bottom:1px dashed var(--cardLine)}
+.log time{color:var(--mute);margin-right:6px;font-variant-numeric:tabular-nums}
+.log .stage{color:var(--warnInk)}.log .warn{color:var(--badInk)}.log .ok{color:var(--okInk)}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:6px 0}
+.flow div{padding:6px;border-radius:8px;background:var(--card);border:1px solid var(--cardLine);font-size:11.5px;text-align:center}
+.flow div.on{border-color:var(--okLine);background:var(--okBg)}.flow div b{display:block;font-size:12px}
+.pipe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:6px 0 10px}
+.pipe div{padding:7px 5px;border-radius:9px;border:1px solid var(--cardLine);background:var(--card);font-size:11px;text-align:center;line-height:1.25;overflow-wrap:break-word}
+.pipe div b{display:block;font-size:15px}
+.pipe div.on{border-color:var(--hiLine);background:var(--hi);color:var(--ink)}
+.pipe div.done{border-color:var(--okLine)}
+.ladder{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:4px 0 10px}
+.ladder div{padding:6px;border-radius:9px;border:1px solid var(--cardLine);font-size:11.5px;background:var(--card)}
+.ladder div.on{color:#07111f;font-weight:700}
+.ladder div b{display:block;font-size:12.5px}
+.tl{display:grid;grid-template-columns:70px repeat(19,minmax(0,1fr));gap:2px;font-size:10.5px;margin:6px 0}
+.tl div{padding:4px 0;text-align:center;border-radius:4px}
+.tl .h{color:var(--mute)}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) 112px 72px;gap:6px;align-items:center;margin:5px 0;font-size:12.5px}
+.ctl input[type=range]{width:100%}
+.ctl output{text-align:right;font-variant-numeric:tabular-nums}
+/* side panel controls: fields, segmented choices, collapsible sections, variables with explanations */
+#sideTabs button{flex:1 1 0;padding:0 6px}
+.field{display:grid;gap:5px;margin:10px 0 8px}
+.flab{font-size:11.5px;font-weight:800;color:var(--mute);letter-spacing:.04em;text-transform:uppercase}
+.field select{width:100%}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel2)}
+.seg button{flex:1 1 auto;min-height:34px;padding:4px 8px;border:0;border-right:1px solid var(--line);background:none;font-weight:700;font-size:12.5px;cursor:pointer;color:var(--mute)}
+.seg button:last-child{border-right:0}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--hi);color:var(--ink);box-shadow:inset 0 -3px 0 var(--hiLine)}
+details.sec{border:1px solid var(--cardLine);border-radius:10px;background:var(--card);margin:8px 0}
+details.sec>summary{list-style:none;cursor:pointer;padding:9px 12px;font-weight:700;font-size:13px;display:flex;align-items:center;gap:8px;border-radius:10px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::before{content:'';width:7px;height:7px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(-45deg);transition:transform .15s;flex:none}
+details.sec[open]>summary::before{transform:rotate(45deg)}
+details.sec>summary:hover{background:var(--panel2)}
+.badge{margin-left:auto;font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.secB{padding:0 12px 10px}
+.secB>h3:first-child{margin-top:4px}
+.var{padding:7px 0;border-bottom:1px dashed var(--cardLine)}
+.var .vh{display:flex;align-items:center;gap:6px;font-size:12.5px}
+.var .vh span{flex:1}
+.var .vh output{font-weight:800;font-variant-numeric:tabular-nums;min-width:46px;text-align:right}
+.var input[type=range]{width:100%;margin:5px 0 0;accent-color:var(--blue)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--s1);margin-right:6px;vertical-align:1px}
+.var.ch .vh span,.tog.ch label{font-weight:700}
+.info{width:20px;height:20px;border-radius:50%;border:1px solid var(--line);background:none;font:italic 700 11px/1 Georgia,serif;color:var(--mute);cursor:pointer;flex:none;display:inline-grid;place-items:center;padding:0}
+.info:hover{border-color:var(--hoverLine);color:var(--ink)}
+.info[aria-expanded=true]{background:var(--hi);color:var(--ink);border-color:var(--hiLine)}
+.hint{margin:6px 0 2px;padding:6px 9px;border-radius:8px;background:var(--callout);border:1px solid var(--cardLine);font-size:12px;color:var(--ink2);line-height:1.4}
+.hint .def{color:var(--mute);white-space:nowrap}
+.tog{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0;font-size:12.5px;border-bottom:1px dashed var(--cardLine)}
+.tog label{flex:1;cursor:pointer}
+.tog .hint{flex-basis:100%}
+.applyBar{position:sticky;bottom:0;margin:12px -14px 0;padding:10px 14px 12px;background:var(--panel);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px;z-index:2;box-shadow:0 -8px 18px var(--shadow)}
+.applyBar .note{margin:0}
+.mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0}
+.mgrid .m{padding:7px 8px;border-radius:10px;background:var(--card);border:1px solid var(--cardLine)}
+.mgrid small{display:block;color:var(--mute);font-size:11px;font-weight:600}
+.mgrid b{display:block;font-size:15px;font-weight:800;line-height:1.3}
+.mgrid em{display:block;font-style:normal;color:var(--mute);font-size:11px}
+.qbtn{display:block;width:100%;text-align:left;padding:9px 10px;margin:4px 0;border-radius:9px;border:1px solid var(--cardLine);background:var(--card);cursor:pointer;font-size:12.5px}
+.qbtn:hover{border-color:var(--hoverLine)}
+.vs{display:inline-block;padding:1px 7px;border-radius:6px;font-size:11px;border:1px solid var(--line);white-space:nowrap}
+.vs.sim{border-color:var(--hiLine);color:var(--blueInk)}.vs.data{border-color:var(--okLine);color:var(--okInk)}.vs.tgt{border-color:var(--warnLine);color:var(--warnInk)}.vs.na{color:var(--mute)}
+.callout{padding:10px 12px;border-radius:10px;border:1px solid var(--hiLine);background:var(--callout);margin:6px 0 10px}
+.callout b{display:block;font-size:13.5px;margin-bottom:2px}
+</style>
+<aside id="side" aria-label="Panel informasi"><div id="sideTabs" role="tablist" aria-label="Bagian panel"></div><div id="sideBody"></div></aside>
+
+<style>
+#dock{grid-area:dock;display:flex;flex-direction:column;background:var(--dock);border-top:1px solid var(--line)}
+#charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px 10px 4px;height:clamp(118px,20vh,210px)}
+#charts.c2{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}#charts.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+#dock.noCharts #charts{display:none}
+.cbox{display:flex;flex-direction:column;min-height:0;border:1px solid var(--cardLine);border-radius:10px;background:var(--card);padding:6px 8px 4px}
+.cbox h4{margin:0 0 2px;font-size:12.5px;font-weight:700;display:flex;justify-content:space-between;gap:6px;white-space:nowrap}
+.cbox h4 span{color:var(--mute);font-weight:500;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.chart{position:relative;flex:1;min-height:60px}
+.chart canvas{position:absolute;inset:0}
+.ctip{position:absolute;pointer-events:none;opacity:0;z-index:5;background:var(--top);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:11.5px;white-space:nowrap;transition:opacity .12s}
+.ctip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+#bar{display:flex;gap:8px;align-items:center;padding:8px 10px;border-top:1px solid var(--barLine);position:relative}
+#bar .bg{display:flex;gap:6px;align-items:center;flex:none}#bar .bgScene{flex:0 1 auto;min-width:0}
+#bar .sp{flex:1}
+#bar button,#bar select{flex:none;height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-weight:700;font-size:13px;white-space:nowrap}
+#bar button:hover{border-color:var(--hoverLine)}
+#bPlay{min-width:104px;background:var(--green)!important;border-color:var(--green)!important;color:#fff}
+#bPlay.on{background:#8a6a12!important;border-color:#b08a1a!important}
+#bNext{background:#2b7de1!important;border-color:#2b7de1!important;color:#fff}
+#scene{display:flex;flex-direction:column;justify-content:center;min-width:120px;max-width:300px;padding:0 4px;line-height:1.2;overflow:hidden}
+#scene b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#scene span{font-size:11.5px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+#bAct{max-width:330px;overflow:hidden;text-overflow:ellipsis}
+#bAct.hot{background:#c27a00!important;border-color:#ffb020!important;color:#fff;animation:pulse 1.4s ease-in-out infinite}
+#bAct:disabled{opacity:.55;cursor:default}
+@keyframes pulse{50%{box-shadow:0 0 0 4px rgba(255,176,32,.25)}}
+#gangPop{bottom:56px;right:150px}
+kbd{font:600 10.5px system-ui;padding:0 4px;border-radius:4px;border:1px solid var(--hoverLine);color:var(--ink2);margin-left:5px}
+</style>
+<section id="dock" aria-label="Grafik dan kendali">
+ <div id="charts"></div>
+ <div id="bar" role="toolbar" aria-label="Bilah kendali">
+  <div class="bg"><button id="bPlay" type="button">▶ Jalan</button><select id="selRate" aria-label="Kecepatan simulasi"></select></div>
+  <div class="bg bgScene" role="group" aria-label="Adegan demo"><button id="bPrev" type="button" aria-label="Adegan sebelumnya">◀</button><div id="scene"><b id="scT">Bebas (bukan demo)</b><span id="scS">Tekan Lanjut untuk adegan 1</span></div><button id="bNext" type="button">Lanjut ▶</button></div>
+  <span class="sp"></span>
+  <div class="bg bgAct"><button id="bAct" type="button" disabled>Tidak ada aksi menunggu</button><button id="bGang" type="button" aria-haspopup="true" aria-expanded="false" title="Gangguan">⚡<span class="tx"> Gangguan</span> ▾</button><button id="bMore" type="button" title="Kendali lengkap">⋯<span class="tx"> Kendali</span></button><button id="bCharts" type="button" aria-pressed="true" title="Tampilkan atau sembunyikan grafik">Grafik</button></div>
+  <div class="pop" id="gangPop" role="menu">
+   <button type="button" data-a="supply">Gangguan pasokan<small>Separuh kiriman 24 jam ke depan batal (G)</small></button>
+   <button type="button" data-a="surge">Lonjakan permintaan<small>Kedatangan +30% selama 12 jam (D)</small></button>
+   <button type="button" data-a="panic">Panic buying<small>Kabar kelangkaan beredar 12 jam (U)</small></button>
+   <button type="button" data-a="stockout">Stok habis<small>Stok dipaksa nol untuk uji kondisi (S)</small></button>
+   <button type="button" data-a="crew">Operator kurang<small>Hanya 3 operator selama 12 jam (K)</small></button>
+  </div>
+ </div>
+</section>
+</div>
+
+<style>
+/* laci kendali lengkap */
+#drawer{position:fixed;top:58px;right:0;bottom:0;width:min(430px,100%);z-index:35;background:var(--card);border-left:1px solid var(--hoverLine);box-shadow:-16px 0 40px rgba(0,0,0,.4);transform:translateX(105%);transition:transform .2s;display:flex;flex-direction:column}
+#drawer.on{transform:none}
+#drawer header{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+#drawer header b{flex:1;font-size:16px}
+#drawerBody{overflow-y:auto;padding:6px 14px 24px}
+.dg{margin:12px 0}.dg h3{font-size:13px;margin:0 0 2px}.dg p{margin:0 0 6px;color:var(--mute);font-size:12px}
+.dg .row button{height:36px}
+/* presentasi */
+#app.pres{grid-template-columns:minmax(0,1fr) clamp(380px,25vw,470px);grid-template-rows:52px minmax(0,1fr) auto}
+#app.pres #tabs,#app.pres #bDemo,#app.pres .brand small{display:none}
+#app.pres .stagePill b{font-size:30px}#app.pres #clock{font-size:30px}#app.pres .tile b{font-size:26px}#app.pres .tile small{font-size:13px}
+#app.pres #sceneCap b{font-size:22px}#app.pres #sceneCap span{font-size:16px}
+#app.pres .tech{display:none}
+#app.pres .ind b{font-size:15px}#app.pres .ind .v{font-size:17px}#app.pres .card .h b{font-size:15px}
+#app.pres .viewRow{display:none}
+#app.pres #bar{display:none}#app.pres.opsOn #bar{display:flex}
+#opsTog{display:none;position:fixed;right:10px;bottom:10px;z-index:30;height:34px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--hud);font-size:12px;cursor:pointer;opacity:.4}
+#opsTog:hover{opacity:1}
+#app.pres~#opsTog{display:block}
+#modal{position:fixed;inset:0;z-index:50;display:none;place-items:center;background:rgba(2,6,14,.72);padding:16px}
+#modal.on{display:grid}
+#mbox{width:min(1100px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#mhead{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#mhead b{flex:1;font-size:17px}
+#mtabs{display:flex;gap:4px;flex-wrap:wrap;padding:8px 16px 0}
+#mtabs button{height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:none;font-size:12.5px;cursor:pointer}
+#mtabs button[aria-selected=true]{background:var(--hi);color:var(--ink)}
+#mbody{overflow-y:auto;padding:14px 18px 22px;font-size:14px}
+#mbody h1{font-size:20px;margin:6px 0 10px}#mbody h2{font-size:16px;margin:16px 0 8px}#mbody h3{font-size:14px;margin:12px 0 6px}
+#mbody p,#mbody li{max-width:92ch}
+#mbody table{font-size:12.5px;margin:8px 0}
+.guide{display:grid;gap:10px;margin:8px 0 14px}
+.guide div{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--cardLine)}
+.guide div i{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:18px;background:var(--hi)}
+.guide b{display:block;font-size:15px}
+#toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:60;padding:9px 16px;border-radius:10px;background:var(--pop);border:1px solid var(--hoverLine);font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+#toast.on{opacity:1}
+#boot{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:var(--bg);font-size:14px;color:var(--mute)}
+#boot b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
+/* layar sedang dan pendek */
+@media(max-width:1500px){.brand small{display:none}#tabs button{padding:0 9px}.tile{min-width:0;padding:6px 10px}.tile b{font-size:17px}.tile small{font-size:11px}.tile:nth-child(4){display:none}.stagePill b{font-size:17px}#clock{font-size:18px}#scene{min-width:140px;max-width:220px}#bar button,#bar select{padding:0 10px}}
+@media(max-width:1280px){#tabs button span{display:none}#bCharts{display:none}#bar .tx{display:none}#selRate{display:none}#bAct{max-width:250px}#scene{max-width:200px}}
+@media(max-height:760px) and (min-width:900px){#charts{height:112px}.cbox h4 span{display:none}}
+#stage.short #stageNote,#stage.short #loop{display:none}#stage.short .chip:nth-child(n+3){display:none}
+#stage.short #sceneCap{bottom:70px;padding:6px 12px}#stage.short #sceneCap b{display:inline;font-size:14px;margin-right:8px}#stage.short #sceneCap span{font-size:12px}
+#stage.narrow #disc{max-width:200px;font-size:10px}
+#stage.narrow #hudBL{max-width:calc(100% - 220px)}
+/* ponsel */
+#tabs em.lg{font-style:normal}
+@media(max-width:899px){#tabs button{padding:0 8px;font-size:12.5px}.applyBar{position:static;margin:12px 0 0;box-shadow:none;padding:10px 0 0}#tabs em.lg{display:none}
+ body{overflow:auto}
+ #app{position:static;display:flex;flex-direction:column;min-height:100%}
+ #top{flex-wrap:wrap;padding:8px 10px;gap:8px;height:auto}.brand small{display:none}
+ #tabs{order:3;flex-basis:100%;justify-content:space-between}#tabs button span{display:none}
+ #topR{margin-left:auto}#bPres{display:none}#bDemo{padding:0 10px}
+ #stage{height:56vh;min-height:330px;flex:none}
+ #dock{order:3}
+ #side{order:4;border-left:0;border-top:1px solid var(--line)}#sideBody{overflow:visible}
+ #charts,#charts.c2,#charts.c4,#app.simple #charts,#app.simple #charts.c4{grid-template-columns:minmax(0,1fr);height:auto}.cbox{height:150px}
+ #bar{flex-wrap:wrap;gap:6px}#bar .sp{display:none}#bar .bgScene{flex:1 1 100%}#scene{flex:1;max-width:none}#bar .bgAct{flex:1 1 100%;flex-wrap:wrap}#bAct{flex:1 1 100%;max-width:none;order:5}#bGang,#bMore{flex:1}#bCharts{display:none}
+ #gangPop{right:8px;bottom:110px}
+ #hudTL{left:8px;top:36px;max-width:56%}.stagePill{padding:5px 9px 5px 7px;gap:7px}.stagePill b{font-size:15px}.stagePill small{display:none}#chips{display:none}
+ #hudTR{right:8px;top:36px}.clockBox{padding:5px 9px}#clock{font-size:15px}#clockSub{font-size:10px;max-width:150px}#camSel{max-width:120px}
+ #hudBL{left:8px;right:8px;bottom:8px;gap:4px;flex-wrap:nowrap;max-width:none}.tile{flex:1;min-width:0;padding:4px 7px}.tile:nth-child(n+4){display:none}.tile b{font-size:15px}.tile small{font-size:10px;overflow:hidden;text-overflow:ellipsis}.tile em{display:none}
+ #disc{left:0;right:0;top:0;bottom:auto;max-width:none;border-radius:0;text-align:center;font-size:9.5px;padding:3px 8px}
+ #sceneCap{bottom:64px;padding:6px 10px}#sceneCap b{font-size:14px}#sceneCap span{font-size:11.5px}
+ #inset{width:46%;top:150px}
+ #loop{top:128px;width:240px;padding:7px 9px}.lp div{font-size:10.5px;padding:4px}
+ #drawer{top:0}
+}
+</style>
+<aside id="drawer" aria-label="Kendali lengkap" aria-hidden="true"><header><b>Kendali lengkap</b><button class="sbtn" id="drawerClose" type="button">Tutup</button></header><div id="drawerBody"></div></aside>
+<button id="opsTog" type="button">Kendali (O)</button>
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle"><div id="mbox"><div id="mhead"><b id="mtitle"></b><span id="mact" class="row"></span><button class="sbtn" id="mclose" type="button">Tutup</button></div><div id="mtabs"></div><div id="mbody"></div></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="boot"><div><b>BEYOND THE QUEUE</b>Menyiapkan simulasi…</div></div>
+<script async src="https://cdn.jsdelivr.net/npm/es-module-shims@1.8.0/dist/es-module-shims.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
