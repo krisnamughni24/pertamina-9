@@ -55,10 +55,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tbtn.ico{width:38px;padding:0;display:inline-grid;place-items:center}
 /* compact view (default). "Tampilan lengkap" in the Menu restores every tab, chart and note */
 #app.simple{grid-template-columns:minmax(0,1fr) clamp(300px,24vw,390px)}
-#app.simple .brand small,#app.simple #bPres,#app.simple #bCharts,#app.simple #tabs button span{display:none}
+#app.simple .brand small,#app.simple #tabs button span{display:none}
+#bPres{display:none}#app.pres #bPres{display:inline-flex}
 #app.simple #sideBody>p.note:not(.keep),#app.simple #sideBody .tech{display:none}
-#app.simple #charts,#app.simple #charts.c4{grid-template-columns:repeat(2,minmax(0,1fr))}
-#app.simple #charts .cbox:nth-child(n+3){display:none}
+#app.simple #charts,#app.simple #charts.c2,#app.simple #charts.c4{grid-template-columns:minmax(0,1fr)}
+#app.simple #charts .cbox:not(.on){display:none}
+#app.simple .cbox h4 .ct{display:none}
 #app.simple .chips .chip:nth-child(n+3){display:none}
 #app.simple .tile:nth-child(4){display:none}
 #app.simple #disc{opacity:.75}
@@ -81,12 +83,15 @@ html.lt #sceneCap{box-shadow:0 6px 24px rgba(20,40,70,.18)}
  <div id="topR">
   <button class="tbtn go" id="bDemo" type="button">▶ Demo 5 menit</button>
   <button class="tbtn" id="bPres" type="button">Presentasi</button>
-  <button class="tbtn ico" id="bTheme" type="button" title="Ganti tema terang / gelap (N)" aria-label="Ganti tema terang atau gelap"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 2.5a7.5 7.5 0 0 1 0 15z" fill="currentColor"/></svg></button>
   <button class="tbtn" id="bMenu" type="button" aria-haspopup="true" aria-expanded="false">☰ Menu</button>
   <div class="pop" id="menuPop" role="menu">
    <button type="button" data-menu="ui" id="mUi">Tampilan lengkap<small>Semua tab, grafik, dan catatan teknis</small></button>
    <button type="button" data-menu="theme" id="mTheme">Tema: otomatis<small>Ikuti perangkat; klik untuk terang atau gelap</small></button>
    <button type="button" data-menu="pres">Mode presentasi<small>Huruf besar, kendali disembunyikan</small></button>
+   <button type="button" data-menu="charts" id="mCharts">Sembunyikan grafik<small>Visual SPBU memakai seluruh tinggi layar</small></button>
+   <hr>
+   <button type="button" data-menu="reset">Ulang skenario dari awal</button>
+   <button type="button" data-menu="rewind">⏪ Rewind krisis (R)<small>Putar ulang krisis dengan protokol</small></button>
    <hr>
    <button type="button" data-menu="guide">Panduan singkat<small>Cara memakai simulator dalam 3 langkah</small></button>
    <button type="button" data-menu="kpi">KPI protokol<small>Baseline Bali, target, hasil model, status</small></button>
@@ -163,7 +168,7 @@ html.lt #sceneCap{box-shadow:0 6px 24px rgba(20,40,70,.18)}
  </div>
  <div id="hudTR" class="hud">
   <div class="clockBox"><div id="clock" class="num">—</div><div id="clockSub"></div></div>
-  <div class="viewRow"><span class="chip" id="v3s"></span><span class="seg" role="group" aria-label="Tampilan"><button type="button" id="bV3" aria-pressed="false">3D</button><button type="button" id="bV2" aria-pressed="true">2D</button></span><select id="camSel" aria-label="Kamera"></select></div>
+  <div class="viewRow"><span class="chip" id="v3s"></span><select id="camSel" aria-label="Tampilan dan kamera"></select></div>
  </div>
  <div id="loop" class="hud" aria-label="Lingkar panic buying"></div>
  <div id="inset"><span class="chip tag" id="insetTag">Tanpa protokol (pembanding)</span><canvas id="cvInset" aria-label="Tampilan pembanding tanpa protokol"></canvas></div>
@@ -254,6 +259,10 @@ details.sec>summary:hover{background:var(--panel2)}
 .var input[type=range]{width:100%;margin:5px 0 0;accent-color:var(--blue)}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--s1);margin-right:6px;vertical-align:1px}
 .var.ch .vh span,.tog.ch label{font-weight:700}
+.vlab{flex:1;text-align:left;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:help;text-decoration:underline dotted var(--hoverLine);text-underline-offset:3px}
+.vlab[aria-expanded=true]{text-decoration-color:var(--hiLine)}
+.linkbtn{border:0;background:none;padding:4px 2px;color:var(--mute);font-family:inherit;font-weight:600;font-size:12.5px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.linkbtn:hover{color:var(--ink)}
 .info{width:20px;height:20px;border-radius:50%;border:1px solid var(--line);background:none;font:italic 700 11px/1 Georgia,serif;color:var(--mute);cursor:pointer;flex:none;display:inline-grid;place-items:center;padding:0}
 .info:hover{border-color:var(--hoverLine);color:var(--ink)}
 .info[aria-expanded=true]{background:var(--hi);color:var(--ink);border-color:var(--hiLine)}
@@ -285,7 +294,10 @@ details.sec>summary:hover{background:var(--panel2)}
 #dock.noCharts #charts{display:none}
 .cbox{display:flex;flex-direction:column;min-height:0;border:1px solid var(--cardLine);border-radius:10px;background:var(--card);padding:6px 8px 4px}
 .cbox h4{margin:0 0 2px;font-size:12.5px;font-weight:700;display:flex;justify-content:space-between;gap:6px;white-space:nowrap}
-.cbox h4 span{color:var(--mute);font-weight:500;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cbox h4 .cs{color:var(--mute);font-weight:500;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cpick{display:none;gap:2px}#app.simple .cpick{display:flex}
+.cpick button{height:22px;padding:0 9px;border-radius:7px;border:1px solid transparent;background:none;color:var(--mute);font-family:inherit;font-weight:700;font-size:12px;line-height:1;cursor:pointer}
+.cpick button[aria-pressed=true]{background:var(--hi);border-color:var(--hiLine);color:var(--ink)}
 .chart{position:relative;flex:1;min-height:60px}
 .chart canvas{position:absolute;inset:0}
 .ctip{position:absolute;pointer-events:none;opacity:0;z-index:5;background:var(--top);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:11.5px;white-space:nowrap;transition:opacity .12s}
@@ -303,9 +315,11 @@ details.sec>summary:hover{background:var(--panel2)}
 #scene span{font-size:11.5px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
 #bAct{max-width:330px;overflow:hidden;text-overflow:ellipsis}
 #bAct.hot{background:#c27a00!important;border-color:#ffb020!important;color:#fff;animation:pulse 1.4s ease-in-out infinite}
-#bAct:disabled{opacity:.55;cursor:default}
+#bAct:disabled{display:none}
+#bar:not(.demo) .bgScene{display:none}
+.pop .ph{display:block;padding:7px 10px 2px;font-size:11px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
 @keyframes pulse{50%{box-shadow:0 0 0 4px rgba(255,176,32,.25)}}
-#gangPop{bottom:56px;right:150px}
+#gangPop{bottom:56px;right:10px}
 kbd{font:600 10.5px system-ui;padding:0 4px;border-radius:4px;border:1px solid var(--hoverLine);color:var(--ink2);margin-left:5px}
 </style>
 <section id="dock" aria-label="Grafik dan kendali">
@@ -314,27 +328,25 @@ kbd{font:600 10.5px system-ui;padding:0 4px;border-radius:4px;border:1px solid v
   <div class="bg"><button id="bPlay" type="button">▶ Jalan</button><select id="selRate" aria-label="Kecepatan simulasi"></select></div>
   <div class="bg bgScene" role="group" aria-label="Adegan demo"><button id="bPrev" type="button" aria-label="Adegan sebelumnya">◀</button><div id="scene"><b id="scT">Bebas (bukan demo)</b><span id="scS">Tekan Lanjut untuk adegan 1</span></div><button id="bNext" type="button">Lanjut ▶</button></div>
   <span class="sp"></span>
-  <div class="bg bgAct"><button id="bAct" type="button" disabled>Tidak ada aksi menunggu</button><button id="bGang" type="button" aria-haspopup="true" aria-expanded="false" title="Gangguan">⚡<span class="tx"> Gangguan</span> ▾</button><button id="bMore" type="button" title="Kendali lengkap">⋯<span class="tx"> Kendali</span></button><button id="bCharts" type="button" aria-pressed="true" title="Tampilkan atau sembunyikan grafik">Grafik</button></div>
+  <div class="bg bgAct"><button id="bAct" type="button" disabled>Tidak ada aksi menunggu</button><button id="bGang" type="button" aria-haspopup="true" aria-expanded="false" title="Gangguan dan respons lapangan">⚡<span class="tx"> Intervensi</span> ▾</button></div>
   <div class="pop" id="gangPop" role="menu">
+   <span class="ph">Gangguan</span>
    <button type="button" data-a="supply">Gangguan pasokan<small>Separuh kiriman 24 jam ke depan batal (G)</small></button>
    <button type="button" data-a="surge">Lonjakan permintaan<small>Kedatangan +30% selama 12 jam (D)</small></button>
    <button type="button" data-a="panic">Panic buying<small>Kabar kelangkaan beredar 12 jam (U)</small></button>
    <button type="button" data-a="stockout">Stok habis<small>Stok dipaksa nol untuk uji kondisi (S)</small></button>
    <button type="button" data-a="crew">Operator kurang<small>Hanya 3 operator selama 12 jam (K)</small></button>
+   <hr><span class="ph">Respons lapangan (kedua kebijakan)</span>
+   <button type="button" data-a="backup">Operator cadangan<small>Tambah operator dari pool (Q)</small></button>
+   <button type="button" data-a="realloc">Alokasi ulang pasokan<small>Kiriman dialihkan dari SPBU lain (W)</small></button>
+   <button type="button" data-a="lanes">Pisah jalur motor/mobil<small>Antrean dipisah per jenis kendaraan (Z)</small></button>
+   <button type="button" data-a="restrict">Berlakukan pembatasan<small>Kuota per transaksi, hipotetis (L)</small></button>
   </div>
  </div>
 </section>
 </div>
 
 <style>
-/* laci kendali lengkap */
-#drawer{position:fixed;top:58px;right:0;bottom:0;width:min(430px,100%);z-index:35;background:var(--card);border-left:1px solid var(--hoverLine);box-shadow:-16px 0 40px rgba(0,0,0,.4);transform:translateX(105%);transition:transform .2s;display:flex;flex-direction:column}
-#drawer.on{transform:none}
-#drawer header{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
-#drawer header b{flex:1;font-size:16px}
-#drawerBody{overflow-y:auto;padding:6px 14px 24px}
-.dg{margin:12px 0}.dg h3{font-size:13px;margin:0 0 2px}.dg p{margin:0 0 6px;color:var(--mute);font-size:12px}
-.dg .row button{height:36px}
 /* presentasi */
 #app.pres{grid-template-columns:minmax(0,1fr) clamp(380px,25vw,470px);grid-template-rows:52px minmax(0,1fr) auto}
 #app.pres #tabs,#app.pres #bDemo,#app.pres .brand small{display:none}
@@ -370,7 +382,7 @@ kbd{font:600 10.5px system-ui;padding:0 4px;border-radius:4px;border:1px solid v
 /* layar sedang dan pendek */
 @media(max-width:1500px){.brand small{display:none}#tabs button{padding:0 9px}.tile{min-width:0;padding:6px 10px}.tile b{font-size:17px}.tile small{font-size:11px}.tile:nth-child(4){display:none}.stagePill b{font-size:17px}#clock{font-size:18px}#scene{min-width:140px;max-width:220px}#bar button,#bar select{padding:0 10px}}
 @media(max-width:1280px){#tabs button span{display:none}#bCharts{display:none}#bar .tx{display:none}#selRate{display:none}#bAct{max-width:250px}#scene{max-width:200px}}
-@media(max-height:760px) and (min-width:900px){#charts{height:112px}.cbox h4 span{display:none}}
+@media(max-height:760px) and (min-width:900px){#charts{height:112px}.cbox h4 .cs{display:none}}
 #stage.short #stageNote,#stage.short #loop{display:none}#stage.short .chip:nth-child(n+3){display:none}
 #stage.short #sceneCap{bottom:70px;padding:6px 12px}#stage.short #sceneCap b{display:inline;font-size:14px;margin-right:8px}#stage.short #sceneCap span{font-size:12px}
 #stage.narrow #disc{max-width:200px;font-size:10px}
@@ -396,10 +408,8 @@ kbd{font:600 10.5px system-ui;padding:0 4px;border-radius:4px;border:1px solid v
  #sceneCap{bottom:64px;padding:6px 10px}#sceneCap b{font-size:14px}#sceneCap span{font-size:11.5px}
  #inset{width:46%;top:150px}
  #loop{top:128px;width:240px;padding:7px 9px}.lp div{font-size:10.5px;padding:4px}
- #drawer{top:0}
 }
 </style>
-<aside id="drawer" aria-label="Kendali lengkap" aria-hidden="true"><header><b>Kendali lengkap</b><button class="sbtn" id="drawerClose" type="button">Tutup</button></header><div id="drawerBody"></div></aside>
 <button id="opsTog" type="button">Kendali (O)</button>
 <div id="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle"><div id="mbox"><div id="mhead"><b id="mtitle"></b><span id="mact" class="row"></span><button class="sbtn" id="mclose" type="button">Tutup</button></div><div id="mtabs"></div><div id="mbody"></div></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -2729,7 +2739,7 @@ void main(){ float h = vD.y; vec3 c = mix(mid, top, smoothstep(0.02, 0.6, h)); c
 return { create3D };
 })();
 __m['tests'] = (() => {
-const TESTS = "# Laporan pengujian\n\nHanya pengujian yang benar-benar dijalankan (versi deck 13 slide, 8 Des 2026). Tidak ada hasil yang dikarang; angka berasal dari keluaran program.\n\n## A. Engine (Node.js, berkas test_suite.mjs) — 25/25 lulus\n> Catatan: bagian A dijalankan pada versi dengan ambang Waspada 0,80 dan sebelum kartu W5, K5, K6. Hasil versi sekarang ada di bagian E.\n\n| ID | Uji | Hasil | Keluaran |\n|---|---|---|---|\n| U01 | Dataset Bali 22 hari dan rumus ambang (slide 9) | Lulus | ROP 0.805 hari, Krisis 0.7 hari, penjualan +10.8/+16.2/+21.5% |\n| U02 | Uji retrospektif harian Bali (slide 11) | Lulus | 1–10 Okt 0,0,0,1,0,0,0,0,0,0 (Waspada 4 Okt, BBM masuk 59%); 11–19 Okt 2,2,3,3,3,3,2,1,0; Krisis 11, Pemda diberi tahu 11, usulan 12, Darurat 13, cabut 22 Okt |\n| U03 | Sensitivitas ambang stok (catatan slide 11) | Lulus | 0.9→5/4FA · 0.8→11/0FA · 0.7→11/0FA · 0.6→11/0FA · 0.5→tidak/0FA |\n| U04 | Mesin tahap: 12 kombinasi kelompok | Lulus | 12/12 sesuai aturan Waspada/Krisis/Darurat |\n| U05 | Kelompok A (2 dari 3) dan ambang 7 indikator | Lulus | A 1,0,3,2,-1; level 0,1,2,3,0,2,3,0,-1 |\n| U06 | Data ATG dan social listening dimatikan | Lulus | ind5 -1, ind3 -1 (−1 = Unknown); tahap tetap ditetapkan dari indikator lain: Darurat |\n| U07 | Reproduksibilitas seed | Lulus | seed sama → ringkasan identik; seed lain → berbeda (tunggu maks 208.8 vs 6.4 mnt) |\n| U08 | Konservasi kendaraan dan stok | Lulus | 18/18 lari: kedatangan = dilayani + batal + di sistem; stok awal + masuk − terjual (± penyesuaian data) = stok akhir |\n| U09 | Kenaikan tahap lewat verifikasi SBM ≤ 30 menit | Lulus | 4 verifikasi; jeda terlama 30 mnt (batas model 20); alarm palsu ditolak 0 |\n| U10 | Turun satu tahap setelah 24 jam di bawah ambang | Lulus | 4 penurunan pada hari 7.83, 16.83, 17.83, 18.83 |\n| U11 | SBM menaikkan satu tahap dengan alasan tercatat | Lulus | Normal → Waspada; 4 kartu Waspada terpicu; log: \"SBM menaikkan satu tahap ke Waspada (uji)\" |\n| U12 | Koordinasi Pemda (uji stres 0,8) | Lulus | Krisis 11.77, info 11.38, usulan 12.60 (20.0 jam setelah Krisis), keputusan 13.60, berlaku 14.25 (06.00 setelah keputusan) |\n| U13 | Pemda menolak usulan | Lulus | pembatasan tidak berlaku; kartu D4 berstatus ditolak |\n| U14 | Keputusan Pemda manual oleh operator | Lulus | usulan menunggu tanpa keputusan sampai operator menekan Setujui; berlaku 16.25 |\n| U15 | Kartu aksi: prasyarat tidak terpenuhi | Lulus | D1 terhambat (prasyarat)/menunggu; K2 terhambat (prasyarat)/menunggu; D2 terlambat 1× (pool operator tidak ada); tidak ada kendaraan dialihkan; kartu tepat waktu 80% dari 15 |\n| U16 | Kondisi stok habis | Lulus | penjualan 20 menit setelah stok dipaksa nol: 0.0 L (sisa pengisian yang sedang berjalan); stok kembali naik setelah kiriman; neraca tetap tertutup |\n| U17 | Antrean ekstrem (kedatangan ×3) | Lulus | antrean maks 617 kendaraan; 202 ms; tidak ada galat |\n| U18 | Baseline tidak pernah menetapkan tahap | Lulus | tahap terdeteksi maks Darurat, ditetapkan tetap Normal; pembatasan 17.25 (17 Okt, data) |\n| U19 | Kecocokan penjualan harian baseline vs data Bali | Lulus | pemberitaan 0: RMSE 0.132; pemberitaan 0.8: RMSE 0.192 (rasio terhadap penjualan normal; 3 seed) |\n| U20 | Monte Carlo 20 seed, pemberitaan 0 | Lulus | tunggu maks jam p10/p50/p90: tanpa 0.1/3.2/6.5, dengan 0.1/0.1/0.1; stok habis jam: 0/16/58 vs 0/0/0; protokol tidak lebih buruk pada tunggu maks di 17/20 |\n| U20 | Monte Carlo 20 seed, pemberitaan 0.8 | Lulus | tunggu maks jam p10/p50/p90: tanpa 6.3/6.6/7.1, dengan 0.1/3.4/3.9; stok habis jam: 84/88/90 vs 0/22/31; protokol tidak lebih buruk pada tunggu maks di 20/20 |\n| U21 | Skenario Makassar eksploratif | Lulus | tunggu maks 33 vs 18 mnt; puncak penjualan +19% vs +46%; episode krisis 1 |\n| U23 | Sinyal BBM masuk < 70% di model dinamis | Lulus | Waspada pertama terverifikasi 4.94 (4 Okt, bacaan ATG 22.00); level indikator 5 pada akhir 4 Okt = 1 |\n| U24 | Pengalihan ke SPBU penyangga (K2) | Lulus | 163 kendaraan dialihkan dengan protokol, 0 tanpa protokol; konservasi kendaraan tetap tertutup |\n| U22 | Waktu hitung satu lari 22 hari | Lulus | 122 ms di Node |\n\nCatatan U09: tahap dievaluasi tiap 15 menit, sehingga verifikasi otomatis jatuh pada menit ke-30 walau batas model 20 menit; masih dalam batas protokol ≤ 30 menit.\nCatatan U20 (pemberitaan 0): pada 3 dari 20 seed tunggu maks dengan protokol sedikit lebih tinggi; lari itu tanpa krisis di kedua kebijakan.\nCatatan U21: di Makassar eksploratif, kenaikan penjualan puncak lebih tinggi dengan protokol karena lebih banyak pelanggan terlayani; dilaporkan apa adanya.\n\n## B. Antarmuka (Chromium headless lewat Playwright, dengan tiruan Three.js)\n| ID | Uji | Hasil |\n|---|---|---|\n| UI01 | Kunjungan pertama 1920×1080 | Panduan singkat tampil; tombol \"Mulai demo\" menyiapkan adegan 1 |\n| UI02 | Sembilan adegan lewat Lanjut ▶ | Mode, tab panel, tanggal, kebijakan, kamera, kecepatan sesuai rencana; adegan 6 menyalakan tombol Aksi \"Verifikasi SBM: Waspada\", diklik → tahap Waspada terverifikasi 4 Okt |\n| UI03 | Lima tab mode dan 16 tab panel kanan diklik bergantian | Tanpa galat |\n| UI04 | Menu ⚡ Gangguan (5 pemicu) | Keadaan engine berubah; tanpa galat |\n| UI05 | Laci ⋯ Kendali: 10 tombol aksi, pilih dan jalankan kartu, jeda keputusan Pemda | Pembatasan, pisah jalur, operator cadangan, usulan, kartu K3, jeda 72 jam tercatat |\n| UI06 | ☰ Menu: KPI, BCP, Paket (11 tab), pintasan, panduan, reset darurat 2× | Tanpa galat |\n| UI07 | 22 pintasan papan ketik, mode presentasi (T) dan bilah di presentasi (O), Rewind (R) | Berfungsi; tanpa galat |\n| UI08 | Tab What-if: 10 pertanyaan | Lari penuh selesai; hasil tampil |\n| UI09 | Ukuran 1920×1080, 1366×768, 1200×600, 390×844 | Bilah bawah satu baris di desktop; tidak ada tombol tumpang tindih; ponsel tidak melebar ke samping |\n| UI10 | Pustaka 3D diblokir | Label \"2D · pustaka 3D (CDN) tidak termuat\"; simulasi berjalan |\n| UI11 | Versi mandiri dibuka lewat file:// tanpa jaringan | 2D berjalan; 9 adegan dan what-if berfungsi |\n\n## D. Setelah perbaikan alur dan UI/UX (8 Des 2026, malam; Chrome headless + Three.js r160 asli, perender perangkat lunak)\n| ID | Uji | Hasil |\n|---|---|---|\n| UI12 | Sembilan adegan lewat goScene, 1920×1080 | 3D aktif; tanpa galat; kamera dan kecepatan sesuai rencana; adegan 3 antrean di atas 140 kendaraan sekitar 11 Okt 21.20; adegan 6 tombol Aksi (Enter) → Waspada terverifikasi |\n| UI13 | Kecepatan adegan 8 | Pilihan \"30 mnt/detik\" tampil (sebelumnya kosong) |\n| UI14 | KPI penjualan puncak (adegan 9) | Tampil \"+64% (tanpa: +53%)\" (sebelumnya \"64,1 hari\") |\n| UI15 | Respons lapangan di mode 4 (operator cadangan) | Berlaku di lari dengan dan tanpa protokol (true/true) |\n| UI16 | What-if → Parameter: ubah penggeser | Tombol menjadi \"Terapkan perubahan ▶\"; seed tampil 20261011 |\n| UI17 | Penggeser pemberitaan di tab Simulasi | Nilai di simulasi berjalan berubah 0,8 → 1,2 |\n| UI18 | Lima mode × semua tab panel di 1920×1080, 1366×768, 390×844 | Tanpa galat; tidak ada tombol bilah bawah yang terpotong |\n\n## E. Versi masukan mentoring 8 Des dan coaching 7 Des (8 Des 2026, malam; Node.js + Chrome headless)\n| ID | Uji | Hasil |\n|---|---|---|\n| E01 | Uji retrospektif Bali dengan Waspada 0,90 | Tahap 1–10 Okt: 0,0,0,1,1,1,0,1,0,1 (Waspada 4, 5, 6, 8, 10 Okt); Krisis 11, usulan ke Pemda 12, Darurat 13, usulan cabut 22 Okt |\n| E02 | Sensitivitas ambang stok | 0,9 → pertama 5 Okt, 4 hari Waspada sebelum krisis, 6/6 hari krisis; 0,8 dan 0,7 → 11 Okt; 0,6 → 3/6; 0,5 → tidak terpicu |\n| E03 | Konservasi kendaraan dan stok | 48/48 lari (Bali, fiktif, Makassar, latihan × 2 kebijakan × pemberitaan 0 dan 0,8 × 3 seed); rata-rata 90–110 ms per lari |\n| E04 | Skenario fiktif, 30 seed | Tanpa protokol: tunggu ≤ 60 mnt 0%, tanpa stok habis 0% (pemberitaan 0 dan 0,8). Dengan protokol: 100% dan 100%. Protokol tanpa W5 dan K5: 83%/47% (pemberitaan 0), 20%/3% (pemberitaan 0,8) |\n| E05 | Bali, 30 seed, pemberitaan 0,8 | Tanpa protokol 0%/0%; protokol Waspada 0,90: 40%/37%; protokol Waspada 0,80: 27%/23%. Pemberitaan 0: protokol 100%/100% untuk kedua ambang, tanpa protokol 47%/47% |\n| E06 | Sapuan K6, Bali tanpa pool operator, pemberitaan 0,8 | Tunggu maks 48 mnt dan stok habis 7,8 jam untuk semua N (1, 2, 3, 5 hari, tidak pernah): di Bali yang membatasi adalah pasokan, bukan tenaga |\n| E07 | Sapuan K6, Makassar eksploratif tanpa pool, median 10 seed | N = 1 hari: tunggu maks 36 mnt, 1.722 jam tunggu; 2 hari: 37 mnt, 3.317; 3 hari: 49 mnt, 2.766; 5 hari: 61 mnt, 4.656; tidak pernah: 156 mnt, 23.049; jam-orang operator Pertamina 1.026–1.410 |\n| E08 | Opportunity loss Bali, seed bawaan | Pemberitaan 0: 2,65 juta vs 29 ribu kendaraan-jam (moderat Rp49,0 miliar vs Rp0,5 miliar). Pemberitaan 0,8: 5,30 juta vs 164 ribu (Rp98,2 miliar vs Rp3,0 miliar). Skala ×189 SPBU setara adalah asumsi |\n| UI19 | Sepuluh adegan, Three.js r160 asli, 1920×1080 | Tanpa galat; adegan 9 memuat skenario fiktif, label \"Skenario fiktif, bukan data\", tabel opportunity loss; tombol Aksi adegan 6 → Waspada |\n| UI20 | Tab Indikator, Kartu aksi, What-if, Analisis | Kotak rumus indikator 4 tampil; 19 kartu dengan label biaya; pertanyaan K6 memuat Makassar tanpa pool; sapuan K6 selesai dengan kolom jam-orang |\n\n## I. Peta SPBU pilot Bali dan panel empat tab (9 Des 2026, siang; Node.js + engine + visstate, lalu Chrome headless + Three.js r160 asli)\n\nUji statis area blocking dengan aset baru (tembok penyengker, lima tugu gerbang, bale bengong, pelinggih, beringin, delapan pohon jepun, median, tiang harga di x 43): **bersih**. Temuan yang diperbaiki sebelum lulus: putar balik bus di jalan menabrak median (diganti: menepi ke lajur kanan lalu ke timur), mobil tangki masuk menyapu tembok timur dan median (lokasi diperlebar ke x 38, bukaan median x 22–47), rute masuk bus ke pompa 8 menyapu tembok depan (tembok depan dimulai di x -9).\n\n| Skenario | Kecepatan (mnt/detik) | Frame | Maks. kendaraan tergambar | Tumpang tindih | Masuk area aset | Memudar |\n|---|---|---|---|---|---|---|\n| Bali tanpa protokol | 2 / 10 / 40 / 240 | 4.500 / 2.700 / 1.350 / 540 | 50 / 94 / 105 / 127 | 0 | 0 | 141 / 93 / 68 / 87 |\n| Bali dengan protokol | 2 / 10 / 40 / 240 | 4.500 / 2.700 / 1.350 / 540 | 48 / 97 / 103 / 84 | 0 | 0 | 163 / 85 / 78 / 24 |\n| Bali tanpa protokol, 4 Okt | 5 | 5.400 | 80 | 0 | 0 | 217 |\n| Makassar tanpa protokol | 5 / 40 | 5.401 / 1.350 | 74 / 94 | 0 | 0 | 127 / 51 |\n| Skenario buatan dengan protokol | 10 / 240 | 2.701 / 540 | 100 / 111 | 0 | 0 | 93 / 56 |\n\n| ID | Uji | Hasil |\n|---|---|---|\n| UI30 | Empat tab panel (Atur, Kerangka, Indikator, Metrik) di keempat mode, ringkas dan lengkap | 4 tab tampil di semua mode; tidak ada galat |\n| UI31 | Atur: tombol i, ubah penggeser, Terapkan | Penjelasan dan nilai bawaan tampil; tombol menjadi \"Terapkan 1 perubahan\", kelompok diberi tanda \"diubah\"; setelah Terapkan simulasi dihitung ulang (pemberitaan 0,8 → 1,2) |\n| UI32 | Preset Panik, lalu Kebijakan Dengan protokol | Empat variabel berubah, langsung berlaku; mode 3 aktif |\n| UI33 | Metrik: buka \"Tanpa vs dengan protokol\" di mode 3 | Dua lari penuh dihitung saat dibuka; tabel dan pengamatan tampil |\n| UI34 | Pertanyaan penilai 3 dari Metrik | Pindah ke mode Bandingkan dengan pembanding; hasil berdampingan |\n| UI35 | Adegan 1–10 | Tab panel mengikuti adegan (Atur, Metrik/data, Kerangka/lingkar, Kerangka, Metrik/perbandingan); tanpa galat |\n| UI36 | Sapuan K6 di tampilan lengkap | Selesai, kolom jam-orang tampil |\n| UI37 | Tema terang dan gelap, simpan pilihan | Keduanya terbaca; pilihan bertahan setelah muat ulang |\n| UI38 | Luapan tombol 1920, 1366, 390 px | Tidak ada; di ponsel label mode dipendekkan (Replay, Tanpa, Dengan, Bandingkan) dan bilah Terapkan tidak menempel |\n| UI39 | Berkas luring standalone.html (2D) | 10 adegan dan panel berjalan; galat ekspor ganda di layout.js ditemukan dan diperbaiki |\n| V10 | Render 3D: Sudut jalan, Pintu masuk, Mobil tangki, Pandangan atas, senja | Gunung Agung dan meru tampil di belakang kanopi; kamera Mobil tangki tidak lagi terhalang beringin |\n\n## H. Area blocking (9 Des 2026, pagi; Node.js + engine + visstate, lalu Chrome headless)\n\nUji statis: setiap lintasan (antrean, masuk ke tiap pompa, keluar dari tiap pompa, putar balik di jalan, mobil tangki masuk dan keluar) disapu tiap 0,25 m oleh persegi blocking setiap kelas kendaraan dan dicek terhadap semua area blocking aset. Hasil: **bersih** (sebelum perbaikan: bus menyapu ujung pulau, antrean mobil menabrak titik aparat, mobil tangki menyapu pagar tangki pendam dan tiang harga).\n\nUji dinamis: engine dijalankan, pelacak gerak diperbarui 30 kali per detik, dan setiap frame semua pasangan kendaraan (termasuk mobil tangki) dicek tumpang tindihnya serta terhadap area blocking aset.\n\n| Skenario | Kecepatan (mnt/detik) | Frame | Maks. kendaraan tergambar | Tumpang tindih | Masuk area aset | Memudar |\n|---|---|---|---|---|---|---|\n| Bali tanpa protokol, 11 Okt 08.00 | 2 | 4.500 | 48 | 0 | 0 | 124 (tertahan di lajur keluar) |\n| Bali tanpa protokol, 10 Okt 00.00 | 10 / 40 / 240 | 2.700 / 1.350 / 540 | 88 / 98 / 120 | 0 | 0 | 95 / 47 / 78 |\n| Bali dengan protokol (lajur dipisah), 11 Okt 08.00 | 2 | 4.500 | 48 | 0 | 0 | 141 |\n| Bali dengan protokol, 10 Okt 00.00 | 10 / 40 / 240 | 2.700 / 1.350 / 540 | 93 / 94 / 81 | 0 | 0 | 74 / 57 / 46 |\n| Bali tanpa protokol, 4 Okt 09.00 | 5 | 5.400 | 79 | 0 | 0 | 196 |\n| Makassar tanpa protokol | 5 / 40 | 5.401 / 1.350 | 79 / 92 | 0 | 0 | 119 / 41 |\n| Skenario buatan dengan protokol | 10 / 240 | 2.701 / 540 | 94 / 217 | 0 | 0 | 86 / 242 |\n\nSebelum perbaikan, uji yang sama mencatat 94.611 pelanggaran (kendaraan yang dilayani dari ujung antrean memotong lurus melintasi lokasi, kendaraan baru muncul di atas kendaraan lain, dan arus keluar yang menumpuk).\n\nUji peramban sesudah perubahan: sepuluh adegan demo tanpa galat (adegan 6 Aksi → Waspada), audit tata letak 1920/1366/390 px tanpa teks meluap dan tanpa galat; tampilan ringkas/lengkap dan tema lulus; versi mandiri tanpa jaringan beralih ke 2D dan sepuluh adegan tanpa galat.\n\n## G. Aset 3D gaya anime realistis (9 Des 2026; Chrome headless + Three.js r160 asli, perender perangkat lunak SwiftShader)\n\n| ID | Uji | Hasil | Keluaran |\n|---|---|---|---|\n| G01 | Lingkup perubahan | Dicatat | Hanya view3d.js dan preset kamera di layout.js; engine, data, dan tampilan 2D tidak diubah |\n| G02 | Render 3D: 7 kamera siang, malam 19.30, senja 17.20, kamera tangki | Lulus | Tanpa galat konsol; kanopi, dispenser, minimarket, ruko, kabel listrik, awan, gunung, lampu malam tampil |\n| G03 | Sepuluh adegan demo (tampilan lengkap) | Lulus | Tanpa galat; adegan 6 Aksi → Waspada (ver 1); adegan 9 skenario fiktif tampil |\n| G04 | Audit tata letak 1920, 1366, 390 px | Lulus | Tidak ada teks meluap; tanpa galat |\n| G05 | Tampilan ringkas/lengkap dan tema | Lulus | Hasil sama dengan F05–F06 |\n| G06 | Versi mandiri tanpa jaringan | Lulus | Beralih ke 2D; sepuluh adegan tanpa galat; adegan 6 Aksi → Waspada |\n| G07 | Waktu muat halaman sampai 3D siap | Dicatat | ±2,2 detik di mesin uji dengan perender perangkat lunak |\n\n## F. Tampilan ringkas, gerak mulus, model 3D (8 Des 2026, larut malam; Node.js + Chrome headless + Three.js r160 asli, perender perangkat lunak SwiftShader)\n\n| ID | Uji | Hasil | Keluaran |\n|---|---|---|---|\n| F01 | Engine tidak berubah | Lulus | Uji bagian E dijalankan ulang; keluaran identik (beda hanya baris baru di akhir berkas) |\n| F02 | Gerak kendaraan (Node, 30 detik pada 60 mnt/detik) | Lulus | Perpindahan terbesar per frame 0,68 m; 123 kendaraan tergambar; tidak ada lompatan |\n| F03 | Mobil tangki di peramban (3 mnt/detik, sampel tiap 1,2 detik) | Lulus | (56.9, 23.2) → (37.1, 22.3) → (33.5, 4.8) → (33.5, −8.5) → (30.6, −16.4) → (25.3, −16.5); fase datang lalu bongkar |\n| F04 | Render 3D: 7 kamera siang, malam 19.30, senja 17.40 | Lulus | Tanpa galat konsol; malam gelap dengan lampu kanopi; kamera tangki tidak terhalang |\n| F05 | Tampilan ringkas vs lengkap, mode 1–5 | Lulus | Ringkas: 4 tab mode, 2 tab panel, 2 grafik, tombol Presentasi tersembunyi. Lengkap: 5 tab, 3–4 tab panel, 3–4 grafik. Dari What-if ke ringkas → pindah ke Bandingkan |\n| F06 | Tema | Lulus | Otomatis mengikuti perangkat (uji: terang); Menu → terang → gelap; N dan ◐ membalik; tersimpan setelah muat ulang |\n| F07 | Sepuluh adegan demo (tampilan lengkap) | Lulus | Tanpa galat; adegan 6 Aksi → Waspada (ver 1); adegan 9 skenario fiktif dan opportunity loss tampil |\n| F08 | Audit tata letak 1920, 1366, 390 px | Lulus | Tidak ada teks meluap; tanpa galat |\n| F09 | Versi mandiri tanpa jaringan (CDN diblokir) | Lulus | Beralih ke 2D; sepuluh adegan tanpa galat; adegan 6 Aksi → Waspada; KPI dan penggeser berfungsi |\n\nCatatan kinerja: perender perangkat lunak di mesin uji menghasilkan ±2,7 frame/detik pada 1600×900 sebelum penurunan kualitas otomatis. Ini bukan ukuran kinerja laptop presentasi; lihat bagian C.\n\n## C. Yang belum diuji (wajib dicek saat gladi)\n- Frame rate 3D di laptop presentasi dengan kartu grafis sebenarnya (target ≥ 30 frame/detik di kamera isometrik saat antrean penuh). Bila lambat, kualitas turun otomatis; tombol 2D tetap tersedia.\n- Keterbacaan tema terang dan gelap di proyektor ruang acara.\n- **Tampilan 3D di laptop presentasi dan proyektor.** 3D sudah dijalankan dengan Three.js r160 asli di Chrome headless dengan perender perangkat lunak (bagian D), tetapi belum di GPU laptop presentasi dan proyektor.\n- Layar penuh, penyimpanan berkas lewat fitur unduhan artefak, proyektor, gestur sentuh di ponsel nyata, iPhone.\n- Validasi lapangan model: belum ada. Uji retrospektif memakai data yang sama dengan penyusunan ambang; baru indikator 5 yang diuji dengan data aktual.\n";
+const TESTS = "# Laporan pengujian\n\nHanya pengujian yang benar-benar dijalankan (versi deck 13 slide, 8 Des 2026). Tidak ada hasil yang dikarang; angka berasal dari keluaran program.\n\n## A. Engine (Node.js, berkas test_suite.mjs) — 25/25 lulus\n> Catatan: bagian A dijalankan pada versi dengan ambang Waspada 0,80 dan sebelum kartu W5, K5, K6. Hasil versi sekarang ada di bagian E.\n\n| ID | Uji | Hasil | Keluaran |\n|---|---|---|---|\n| U01 | Dataset Bali 22 hari dan rumus ambang (slide 9) | Lulus | ROP 0.805 hari, Krisis 0.7 hari, penjualan +10.8/+16.2/+21.5% |\n| U02 | Uji retrospektif harian Bali (slide 11) | Lulus | 1–10 Okt 0,0,0,1,0,0,0,0,0,0 (Waspada 4 Okt, BBM masuk 59%); 11–19 Okt 2,2,3,3,3,3,2,1,0; Krisis 11, Pemda diberi tahu 11, usulan 12, Darurat 13, cabut 22 Okt |\n| U03 | Sensitivitas ambang stok (catatan slide 11) | Lulus | 0.9→5/4FA · 0.8→11/0FA · 0.7→11/0FA · 0.6→11/0FA · 0.5→tidak/0FA |\n| U04 | Mesin tahap: 12 kombinasi kelompok | Lulus | 12/12 sesuai aturan Waspada/Krisis/Darurat |\n| U05 | Kelompok A (2 dari 3) dan ambang 7 indikator | Lulus | A 1,0,3,2,-1; level 0,1,2,3,0,2,3,0,-1 |\n| U06 | Data ATG dan social listening dimatikan | Lulus | ind5 -1, ind3 -1 (−1 = Unknown); tahap tetap ditetapkan dari indikator lain: Darurat |\n| U07 | Reproduksibilitas seed | Lulus | seed sama → ringkasan identik; seed lain → berbeda (tunggu maks 208.8 vs 6.4 mnt) |\n| U08 | Konservasi kendaraan dan stok | Lulus | 18/18 lari: kedatangan = dilayani + batal + di sistem; stok awal + masuk − terjual (± penyesuaian data) = stok akhir |\n| U09 | Kenaikan tahap lewat verifikasi SBM ≤ 30 menit | Lulus | 4 verifikasi; jeda terlama 30 mnt (batas model 20); alarm palsu ditolak 0 |\n| U10 | Turun satu tahap setelah 24 jam di bawah ambang | Lulus | 4 penurunan pada hari 7.83, 16.83, 17.83, 18.83 |\n| U11 | SBM menaikkan satu tahap dengan alasan tercatat | Lulus | Normal → Waspada; 4 kartu Waspada terpicu; log: \"SBM menaikkan satu tahap ke Waspada (uji)\" |\n| U12 | Koordinasi Pemda (uji stres 0,8) | Lulus | Krisis 11.77, info 11.38, usulan 12.60 (20.0 jam setelah Krisis), keputusan 13.60, berlaku 14.25 (06.00 setelah keputusan) |\n| U13 | Pemda menolak usulan | Lulus | pembatasan tidak berlaku; kartu D4 berstatus ditolak |\n| U14 | Keputusan Pemda manual oleh operator | Lulus | usulan menunggu tanpa keputusan sampai operator menekan Setujui; berlaku 16.25 |\n| U15 | Kartu aksi: prasyarat tidak terpenuhi | Lulus | D1 terhambat (prasyarat)/menunggu; K2 terhambat (prasyarat)/menunggu; D2 terlambat 1× (pool operator tidak ada); tidak ada kendaraan dialihkan; kartu tepat waktu 80% dari 15 |\n| U16 | Kondisi stok habis | Lulus | penjualan 20 menit setelah stok dipaksa nol: 0.0 L (sisa pengisian yang sedang berjalan); stok kembali naik setelah kiriman; neraca tetap tertutup |\n| U17 | Antrean ekstrem (kedatangan ×3) | Lulus | antrean maks 617 kendaraan; 202 ms; tidak ada galat |\n| U18 | Baseline tidak pernah menetapkan tahap | Lulus | tahap terdeteksi maks Darurat, ditetapkan tetap Normal; pembatasan 17.25 (17 Okt, data) |\n| U19 | Kecocokan penjualan harian baseline vs data Bali | Lulus | pemberitaan 0: RMSE 0.132; pemberitaan 0.8: RMSE 0.192 (rasio terhadap penjualan normal; 3 seed) |\n| U20 | Monte Carlo 20 seed, pemberitaan 0 | Lulus | tunggu maks jam p10/p50/p90: tanpa 0.1/3.2/6.5, dengan 0.1/0.1/0.1; stok habis jam: 0/16/58 vs 0/0/0; protokol tidak lebih buruk pada tunggu maks di 17/20 |\n| U20 | Monte Carlo 20 seed, pemberitaan 0.8 | Lulus | tunggu maks jam p10/p50/p90: tanpa 6.3/6.6/7.1, dengan 0.1/3.4/3.9; stok habis jam: 84/88/90 vs 0/22/31; protokol tidak lebih buruk pada tunggu maks di 20/20 |\n| U21 | Skenario Makassar eksploratif | Lulus | tunggu maks 33 vs 18 mnt; puncak penjualan +19% vs +46%; episode krisis 1 |\n| U23 | Sinyal BBM masuk < 70% di model dinamis | Lulus | Waspada pertama terverifikasi 4.94 (4 Okt, bacaan ATG 22.00); level indikator 5 pada akhir 4 Okt = 1 |\n| U24 | Pengalihan ke SPBU penyangga (K2) | Lulus | 163 kendaraan dialihkan dengan protokol, 0 tanpa protokol; konservasi kendaraan tetap tertutup |\n| U22 | Waktu hitung satu lari 22 hari | Lulus | 122 ms di Node |\n\nCatatan U09: tahap dievaluasi tiap 15 menit, sehingga verifikasi otomatis jatuh pada menit ke-30 walau batas model 20 menit; masih dalam batas protokol ≤ 30 menit.\nCatatan U20 (pemberitaan 0): pada 3 dari 20 seed tunggu maks dengan protokol sedikit lebih tinggi; lari itu tanpa krisis di kedua kebijakan.\nCatatan U21: di Makassar eksploratif, kenaikan penjualan puncak lebih tinggi dengan protokol karena lebih banyak pelanggan terlayani; dilaporkan apa adanya.\n\n## B. Antarmuka (Chromium headless lewat Playwright, dengan tiruan Three.js)\n| ID | Uji | Hasil |\n|---|---|---|\n| UI01 | Kunjungan pertama 1920×1080 | Panduan singkat tampil; tombol \"Mulai demo\" menyiapkan adegan 1 |\n| UI02 | Sembilan adegan lewat Lanjut ▶ | Mode, tab panel, tanggal, kebijakan, kamera, kecepatan sesuai rencana; adegan 6 menyalakan tombol Aksi \"Verifikasi SBM: Waspada\", diklik → tahap Waspada terverifikasi 4 Okt |\n| UI03 | Lima tab mode dan 16 tab panel kanan diklik bergantian | Tanpa galat |\n| UI04 | Menu ⚡ Gangguan (5 pemicu) | Keadaan engine berubah; tanpa galat |\n| UI05 | Laci ⋯ Kendali: 10 tombol aksi, pilih dan jalankan kartu, jeda keputusan Pemda | Pembatasan, pisah jalur, operator cadangan, usulan, kartu K3, jeda 72 jam tercatat |\n| UI06 | ☰ Menu: KPI, BCP, Paket (11 tab), pintasan, panduan, reset darurat 2× | Tanpa galat |\n| UI07 | 22 pintasan papan ketik, mode presentasi (T) dan bilah di presentasi (O), Rewind (R) | Berfungsi; tanpa galat |\n| UI08 | Tab What-if: 10 pertanyaan | Lari penuh selesai; hasil tampil |\n| UI09 | Ukuran 1920×1080, 1366×768, 1200×600, 390×844 | Bilah bawah satu baris di desktop; tidak ada tombol tumpang tindih; ponsel tidak melebar ke samping |\n| UI10 | Pustaka 3D diblokir | Label \"2D · pustaka 3D (CDN) tidak termuat\"; simulasi berjalan |\n| UI11 | Versi mandiri dibuka lewat file:// tanpa jaringan | 2D berjalan; 9 adegan dan what-if berfungsi |\n\n## D. Setelah perbaikan alur dan UI/UX (8 Des 2026, malam; Chrome headless + Three.js r160 asli, perender perangkat lunak)\n| ID | Uji | Hasil |\n|---|---|---|\n| UI12 | Sembilan adegan lewat goScene, 1920×1080 | 3D aktif; tanpa galat; kamera dan kecepatan sesuai rencana; adegan 3 antrean di atas 140 kendaraan sekitar 11 Okt 21.20; adegan 6 tombol Aksi (Enter) → Waspada terverifikasi |\n| UI13 | Kecepatan adegan 8 | Pilihan \"30 mnt/detik\" tampil (sebelumnya kosong) |\n| UI14 | KPI penjualan puncak (adegan 9) | Tampil \"+64% (tanpa: +53%)\" (sebelumnya \"64,1 hari\") |\n| UI15 | Respons lapangan di mode 4 (operator cadangan) | Berlaku di lari dengan dan tanpa protokol (true/true) |\n| UI16 | What-if → Parameter: ubah penggeser | Tombol menjadi \"Terapkan perubahan ▶\"; seed tampil 20261011 |\n| UI17 | Penggeser pemberitaan di tab Simulasi | Nilai di simulasi berjalan berubah 0,8 → 1,2 |\n| UI18 | Lima mode × semua tab panel di 1920×1080, 1366×768, 390×844 | Tanpa galat; tidak ada tombol bilah bawah yang terpotong |\n\n## E. Versi masukan mentoring 8 Des dan coaching 7 Des (8 Des 2026, malam; Node.js + Chrome headless)\n| ID | Uji | Hasil |\n|---|---|---|\n| E01 | Uji retrospektif Bali dengan Waspada 0,90 | Tahap 1–10 Okt: 0,0,0,1,1,1,0,1,0,1 (Waspada 4, 5, 6, 8, 10 Okt); Krisis 11, usulan ke Pemda 12, Darurat 13, usulan cabut 22 Okt |\n| E02 | Sensitivitas ambang stok | 0,9 → pertama 5 Okt, 4 hari Waspada sebelum krisis, 6/6 hari krisis; 0,8 dan 0,7 → 11 Okt; 0,6 → 3/6; 0,5 → tidak terpicu |\n| E03 | Konservasi kendaraan dan stok | 48/48 lari (Bali, fiktif, Makassar, latihan × 2 kebijakan × pemberitaan 0 dan 0,8 × 3 seed); rata-rata 90–110 ms per lari |\n| E04 | Skenario fiktif, 30 seed | Tanpa protokol: tunggu ≤ 60 mnt 0%, tanpa stok habis 0% (pemberitaan 0 dan 0,8). Dengan protokol: 100% dan 100%. Protokol tanpa W5 dan K5: 83%/47% (pemberitaan 0), 20%/3% (pemberitaan 0,8) |\n| E05 | Bali, 30 seed, pemberitaan 0,8 | Tanpa protokol 0%/0%; protokol Waspada 0,90: 40%/37%; protokol Waspada 0,80: 27%/23%. Pemberitaan 0: protokol 100%/100% untuk kedua ambang, tanpa protokol 47%/47% |\n| E06 | Sapuan K6, Bali tanpa pool operator, pemberitaan 0,8 | Tunggu maks 48 mnt dan stok habis 7,8 jam untuk semua N (1, 2, 3, 5 hari, tidak pernah): di Bali yang membatasi adalah pasokan, bukan tenaga |\n| E07 | Sapuan K6, Makassar eksploratif tanpa pool, median 10 seed | N = 1 hari: tunggu maks 36 mnt, 1.722 jam tunggu; 2 hari: 37 mnt, 3.317; 3 hari: 49 mnt, 2.766; 5 hari: 61 mnt, 4.656; tidak pernah: 156 mnt, 23.049; jam-orang operator Pertamina 1.026–1.410 |\n| E08 | Opportunity loss Bali, seed bawaan | Pemberitaan 0: 2,65 juta vs 29 ribu kendaraan-jam (moderat Rp49,0 miliar vs Rp0,5 miliar). Pemberitaan 0,8: 5,30 juta vs 164 ribu (Rp98,2 miliar vs Rp3,0 miliar). Skala ×189 SPBU setara adalah asumsi |\n| UI19 | Sepuluh adegan, Three.js r160 asli, 1920×1080 | Tanpa galat; adegan 9 memuat skenario fiktif, label \"Skenario fiktif, bukan data\", tabel opportunity loss; tombol Aksi adegan 6 → Waspada |\n| UI20 | Tab Indikator, Kartu aksi, What-if, Analisis | Kotak rumus indikator 4 tampil; 19 kartu dengan label biaya; pertanyaan K6 memuat Makassar tanpa pool; sapuan K6 selesai dengan kolom jam-orang |\n\n## J. Tampilan dirampingkan (9 Des 2026, malam; Chrome headless + Three.js r160 asli)\n\n| ID | Uji | Hasil |\n|---|---|---|\n| UI40 | Hitung kendali di luar panel kanan (tampilan ringkas, mode 3) | Bilah atas 6 (4 mode, Demo, Menu), visual 1 pilihan tampilan, bilah bawah 3–4 (Jalan, kecepatan, Aksi bila ada, Intervensi); sebelumnya 7, 3, dan 8 |\n| UI41 | Pilihan tampilan: kamera 3D lalu 2D · Denah, tombol V dan C | Berpindah benar; pilihan ikut berubah saat V/C ditekan; opsi 3D nonaktif bila 3D gagal dimuat |\n| UI42 | Menu ⚡ Intervensi: 5 gangguan + 4 respons lapangan | Semua aksi berjalan, termasuk operator cadangan di lari utama dan pembanding |\n| UI43 | Kerangka › Kendali manual: verifikasi SBM, naikkan tahap, jalankan kartu, Pemda, jeda keputusan; tombol M | Berfungsi seperti laci lama; M membuka bagian ini |\n| UI44 | Grafik tunggal dengan pilihan (ringkas) dan semua grafik (lengkap) | Ringkas 1 grafik, lengkap 3 (mode 3) dan 4 (mode 4); pilihan bertahan per set grafik |\n| UI45 | Atur: 5 variabel kunci, klik nama untuk penjelasan, Variabel lainnya, Terapkan | Penjelasan tampil, penanda \"diubah\" dan Terapkan berjalan; pemberitaan 0,8 → 1,2 diterapkan |\n| UI46 | Adegan 1–10, 12 pertanyaan penilai, sapuan K6 | Tanpa galat; tombol adegan hanya tampil selama demo |\n| UI47 | Luapan tombol 1920, 1366, 390 px; tema terang dan gelap; berkas luring | Tidak ada luapan; keduanya terbaca; luring berjalan |\n\n## I. Peta SPBU pilot Bali dan panel empat tab (9 Des 2026, siang; Node.js + engine + visstate, lalu Chrome headless + Three.js r160 asli)\n\nUji statis area blocking dengan aset baru (tembok penyengker, lima tugu gerbang, bale bengong, pelinggih, beringin, delapan pohon jepun, median, tiang harga di x 43): **bersih**. Temuan yang diperbaiki sebelum lulus: putar balik bus di jalan menabrak median (diganti: menepi ke lajur kanan lalu ke timur), mobil tangki masuk menyapu tembok timur dan median (lokasi diperlebar ke x 38, bukaan median x 22–47), rute masuk bus ke pompa 8 menyapu tembok depan (tembok depan dimulai di x -9).\n\n| Skenario | Kecepatan (mnt/detik) | Frame | Maks. kendaraan tergambar | Tumpang tindih | Masuk area aset | Memudar |\n|---|---|---|---|---|---|---|\n| Bali tanpa protokol | 2 / 10 / 40 / 240 | 4.500 / 2.700 / 1.350 / 540 | 50 / 94 / 105 / 127 | 0 | 0 | 141 / 93 / 68 / 87 |\n| Bali dengan protokol | 2 / 10 / 40 / 240 | 4.500 / 2.700 / 1.350 / 540 | 48 / 97 / 103 / 84 | 0 | 0 | 163 / 85 / 78 / 24 |\n| Bali tanpa protokol, 4 Okt | 5 | 5.400 | 80 | 0 | 0 | 217 |\n| Makassar tanpa protokol | 5 / 40 | 5.401 / 1.350 | 74 / 94 | 0 | 0 | 127 / 51 |\n| Skenario buatan dengan protokol | 10 / 240 | 2.701 / 540 | 100 / 111 | 0 | 0 | 93 / 56 |\n\n| ID | Uji | Hasil |\n|---|---|---|\n| UI30 | Empat tab panel (Atur, Kerangka, Indikator, Metrik) di keempat mode, ringkas dan lengkap | 4 tab tampil di semua mode; tidak ada galat |\n| UI31 | Atur: tombol i, ubah penggeser, Terapkan | Penjelasan dan nilai bawaan tampil; tombol menjadi \"Terapkan 1 perubahan\", kelompok diberi tanda \"diubah\"; setelah Terapkan simulasi dihitung ulang (pemberitaan 0,8 → 1,2) |\n| UI32 | Preset Panik, lalu Kebijakan Dengan protokol | Empat variabel berubah, langsung berlaku; mode 3 aktif |\n| UI33 | Metrik: buka \"Tanpa vs dengan protokol\" di mode 3 | Dua lari penuh dihitung saat dibuka; tabel dan pengamatan tampil |\n| UI34 | Pertanyaan penilai 3 dari Metrik | Pindah ke mode Bandingkan dengan pembanding; hasil berdampingan |\n| UI35 | Adegan 1–10 | Tab panel mengikuti adegan (Atur, Metrik/data, Kerangka/lingkar, Kerangka, Metrik/perbandingan); tanpa galat |\n| UI36 | Sapuan K6 di tampilan lengkap | Selesai, kolom jam-orang tampil |\n| UI37 | Tema terang dan gelap, simpan pilihan | Keduanya terbaca; pilihan bertahan setelah muat ulang |\n| UI38 | Luapan tombol 1920, 1366, 390 px | Tidak ada; di ponsel label mode dipendekkan (Replay, Tanpa, Dengan, Bandingkan) dan bilah Terapkan tidak menempel |\n| UI39 | Berkas luring standalone.html (2D) | 10 adegan dan panel berjalan; galat ekspor ganda di layout.js ditemukan dan diperbaiki |\n| V10 | Render 3D: Sudut jalan, Pintu masuk, Mobil tangki, Pandangan atas, senja | Gunung Agung dan meru tampil di belakang kanopi; kamera Mobil tangki tidak lagi terhalang beringin |\n\n## H. Area blocking (9 Des 2026, pagi; Node.js + engine + visstate, lalu Chrome headless)\n\nUji statis: setiap lintasan (antrean, masuk ke tiap pompa, keluar dari tiap pompa, putar balik di jalan, mobil tangki masuk dan keluar) disapu tiap 0,25 m oleh persegi blocking setiap kelas kendaraan dan dicek terhadap semua area blocking aset. Hasil: **bersih** (sebelum perbaikan: bus menyapu ujung pulau, antrean mobil menabrak titik aparat, mobil tangki menyapu pagar tangki pendam dan tiang harga).\n\nUji dinamis: engine dijalankan, pelacak gerak diperbarui 30 kali per detik, dan setiap frame semua pasangan kendaraan (termasuk mobil tangki) dicek tumpang tindihnya serta terhadap area blocking aset.\n\n| Skenario | Kecepatan (mnt/detik) | Frame | Maks. kendaraan tergambar | Tumpang tindih | Masuk area aset | Memudar |\n|---|---|---|---|---|---|---|\n| Bali tanpa protokol, 11 Okt 08.00 | 2 | 4.500 | 48 | 0 | 0 | 124 (tertahan di lajur keluar) |\n| Bali tanpa protokol, 10 Okt 00.00 | 10 / 40 / 240 | 2.700 / 1.350 / 540 | 88 / 98 / 120 | 0 | 0 | 95 / 47 / 78 |\n| Bali dengan protokol (lajur dipisah), 11 Okt 08.00 | 2 | 4.500 | 48 | 0 | 0 | 141 |\n| Bali dengan protokol, 10 Okt 00.00 | 10 / 40 / 240 | 2.700 / 1.350 / 540 | 93 / 94 / 81 | 0 | 0 | 74 / 57 / 46 |\n| Bali tanpa protokol, 4 Okt 09.00 | 5 | 5.400 | 79 | 0 | 0 | 196 |\n| Makassar tanpa protokol | 5 / 40 | 5.401 / 1.350 | 79 / 92 | 0 | 0 | 119 / 41 |\n| Skenario buatan dengan protokol | 10 / 240 | 2.701 / 540 | 94 / 217 | 0 | 0 | 86 / 242 |\n\nSebelum perbaikan, uji yang sama mencatat 94.611 pelanggaran (kendaraan yang dilayani dari ujung antrean memotong lurus melintasi lokasi, kendaraan baru muncul di atas kendaraan lain, dan arus keluar yang menumpuk).\n\nUji peramban sesudah perubahan: sepuluh adegan demo tanpa galat (adegan 6 Aksi → Waspada), audit tata letak 1920/1366/390 px tanpa teks meluap dan tanpa galat; tampilan ringkas/lengkap dan tema lulus; versi mandiri tanpa jaringan beralih ke 2D dan sepuluh adegan tanpa galat.\n\n## G. Aset 3D gaya anime realistis (9 Des 2026; Chrome headless + Three.js r160 asli, perender perangkat lunak SwiftShader)\n\n| ID | Uji | Hasil | Keluaran |\n|---|---|---|---|\n| G01 | Lingkup perubahan | Dicatat | Hanya view3d.js dan preset kamera di layout.js; engine, data, dan tampilan 2D tidak diubah |\n| G02 | Render 3D: 7 kamera siang, malam 19.30, senja 17.20, kamera tangki | Lulus | Tanpa galat konsol; kanopi, dispenser, minimarket, ruko, kabel listrik, awan, gunung, lampu malam tampil |\n| G03 | Sepuluh adegan demo (tampilan lengkap) | Lulus | Tanpa galat; adegan 6 Aksi → Waspada (ver 1); adegan 9 skenario fiktif tampil |\n| G04 | Audit tata letak 1920, 1366, 390 px | Lulus | Tidak ada teks meluap; tanpa galat |\n| G05 | Tampilan ringkas/lengkap dan tema | Lulus | Hasil sama dengan F05–F06 |\n| G06 | Versi mandiri tanpa jaringan | Lulus | Beralih ke 2D; sepuluh adegan tanpa galat; adegan 6 Aksi → Waspada |\n| G07 | Waktu muat halaman sampai 3D siap | Dicatat | ±2,2 detik di mesin uji dengan perender perangkat lunak |\n\n## F. Tampilan ringkas, gerak mulus, model 3D (8 Des 2026, larut malam; Node.js + Chrome headless + Three.js r160 asli, perender perangkat lunak SwiftShader)\n\n| ID | Uji | Hasil | Keluaran |\n|---|---|---|---|\n| F01 | Engine tidak berubah | Lulus | Uji bagian E dijalankan ulang; keluaran identik (beda hanya baris baru di akhir berkas) |\n| F02 | Gerak kendaraan (Node, 30 detik pada 60 mnt/detik) | Lulus | Perpindahan terbesar per frame 0,68 m; 123 kendaraan tergambar; tidak ada lompatan |\n| F03 | Mobil tangki di peramban (3 mnt/detik, sampel tiap 1,2 detik) | Lulus | (56.9, 23.2) → (37.1, 22.3) → (33.5, 4.8) → (33.5, −8.5) → (30.6, −16.4) → (25.3, −16.5); fase datang lalu bongkar |\n| F04 | Render 3D: 7 kamera siang, malam 19.30, senja 17.40 | Lulus | Tanpa galat konsol; malam gelap dengan lampu kanopi; kamera tangki tidak terhalang |\n| F05 | Tampilan ringkas vs lengkap, mode 1–5 | Lulus | Ringkas: 4 tab mode, 2 tab panel, 2 grafik, tombol Presentasi tersembunyi. Lengkap: 5 tab, 3–4 tab panel, 3–4 grafik. Dari What-if ke ringkas → pindah ke Bandingkan |\n| F06 | Tema | Lulus | Otomatis mengikuti perangkat (uji: terang); Menu → terang → gelap; N dan ◐ membalik; tersimpan setelah muat ulang |\n| F07 | Sepuluh adegan demo (tampilan lengkap) | Lulus | Tanpa galat; adegan 6 Aksi → Waspada (ver 1); adegan 9 skenario fiktif dan opportunity loss tampil |\n| F08 | Audit tata letak 1920, 1366, 390 px | Lulus | Tidak ada teks meluap; tanpa galat |\n| F09 | Versi mandiri tanpa jaringan (CDN diblokir) | Lulus | Beralih ke 2D; sepuluh adegan tanpa galat; adegan 6 Aksi → Waspada; KPI dan penggeser berfungsi |\n\nCatatan kinerja: perender perangkat lunak di mesin uji menghasilkan ±2,7 frame/detik pada 1600×900 sebelum penurunan kualitas otomatis. Ini bukan ukuran kinerja laptop presentasi; lihat bagian C.\n\n## C. Yang belum diuji (wajib dicek saat gladi)\n- Frame rate 3D di laptop presentasi dengan kartu grafis sebenarnya (target ≥ 30 frame/detik di kamera isometrik saat antrean penuh). Bila lambat, kualitas turun otomatis; tombol 2D tetap tersedia.\n- Keterbacaan tema terang dan gelap di proyektor ruang acara.\n- **Tampilan 3D di laptop presentasi dan proyektor.** 3D sudah dijalankan dengan Three.js r160 asli di Chrome headless dengan perender perangkat lunak (bagian D), tetapi belum di GPU laptop presentasi dan proyektor.\n- Layar penuh, penyimpanan berkas lewat fitur unduhan artefak, proyektor, gestur sentuh di ponsel nyata, iPhone.\n- Validasi lapangan model: belum ada. Uji retrospektif memakai data yang sama dengan penyusunan ambang; baru indikator 5 yang diuji dengan data aktual.\n";
 
 return { TESTS };
 })();
@@ -2823,7 +2833,7 @@ const MANUAL = `# Manual operator (Irsan, cadangan: Krisna)
 5. Penghitung waktu ada di tengah bilah bawah: kuning pada 80%, merah bila lewat. Durasi dapat diubah di ☰ Menu → Paket dan unduhan → Cue sheet.
 
 ## 4. Empat mode dan empat tab panel (untuk menjelajah)
-Mode di atas sama dengan pilihan **Kebijakan** di tab Atur. Panel kanan selalu berisi empat tab yang sama, di semua mode dan di tampilan ringkas maupun lengkap.
+Mode dipilih hanya di bilah atas. Panel kanan selalu berisi empat tab yang sama, di semua mode dan di tampilan ringkas maupun lengkap. Bilah bawah hanya berisi ▶ Jalan, kecepatan, tombol Aksi (muncul saat protokol meminta keputusan), dan ⚡ Intervensi; tombol adegan muncul saat demo berjalan.
 
 | Mode | Isi |
 |---|---|
@@ -2834,10 +2844,10 @@ Mode di atas sama dengan pilihan **Kebijakan** di tab Atur. Panel kanan selalu b
 
 | Tab panel | Isi |
 |---|---|
-| Atur | Skenario, kebijakan, preset (Normal, Panik, Pasokan terganggu), variabel dalam kelompok Permintaan & perilaku, Pasokan, Layanan SPBU, Aturan protokol (Data & model di tampilan lengkap). Tombol **i** menjelaskan variabel dan nilai bawaannya. Ubahan diberi titik kuning dan berlaku setelah **Terapkan**; preset langsung berlaku. |
-| Kerangka | Alur 6 langkah, tangga tahap, verifikasi yang menunggu, kartu berjalan, koordinasi Pemda; bagian lipat: semua kartu aksi, lingkar panic buying. Di Replay: yang tercatat terjadi dan akar masalah. |
+| Atur | Skenario, preset (Normal, Panik, Pasokan terganggu), lima variabel kunci (tekanan pemberitaan, pengali kedatangan, lead time kiriman, jeda persetujuan Pemda, pool operator), lalu **Variabel lainnya** terlipat. Klik nama variabel untuk penjelasan dan nilai bawaannya. Ubahan diberi titik kuning dan berlaku setelah **Terapkan**; preset langsung berlaku. |
+| Kerangka | Alur 6 langkah, tangga tahap, verifikasi yang menunggu, kartu berjalan, koordinasi Pemda; bagian lipat: kendali manual (verifikasi SBM, naikkan tahap, jalankan kartu, tombol Pemda), semua kartu aksi, lingkar panic buying. Di Replay: yang tercatat terjadi dan akar masalah. |
 | Indikator | Kelompok A/B/C dan tujuh indikator dengan ambang; bagian lipat: cara hitung indikator 4. |
-| Metrik | Angka sekarang (stok, antrean, tunggu, terlayani, batal antre, stok habis); bagian lipat: data harian Bali, uji retrospektif, tanpa vs dengan protokol, KPI, opportunity loss, 12 pertanyaan penilai (dijalankan di mode Bandingkan), uji ketahanan dan Monte Carlo, sapuan parameter dan sensitivitas ambang (tampilan lengkap), log, BCP. |
+| Metrik | Angka sekarang (stok, antrean, tunggu, terlayani, batal antre, stok habis), lalu lima bagian lipat: Data Bali dan uji retrospektif; Hasil tanpa vs dengan protokol (tabel, KPI, opportunity loss); 12 pertanyaan penilai (dijalankan di mode Bandingkan); Analisis lanjutan (uji ketahanan, Monte Carlo; sapuan dan sensitivitas di tampilan lengkap); Log dan BCP. |
 
 ## 5. Membaca tahap dan indikator
 - Waspada: salah satu kelompok di ambang Waspada (kelompok A dihitung bila 2 dari 3 indikator sepakat). Indikator 5 Waspada bila ketahanan stok < 0,90 hari, BBM masuk < 70% normal, atau proyeksi stok terminal dari S&D < 3 hari. Isi tahap Waspada sengaja murah: pemantauan ketat dan koordinasi.
@@ -3083,6 +3093,15 @@ const AUDIT = `# Catatan audit
 
 Catatan perubahan, temuan data, dan keputusan model. Tidak ada data historis yang diubah; semua penyesuaian dicatat di sini.
 
+## Tampilan dirampingkan (9 Des 2026, malam)
+Permintaan: tombol dan panel jangan terlalu banyak. Semua fungsi tetap ada; yang berubah hanya letaknya. Engine, data, dan angka hasil tidak berubah.
+1. **Bilah atas**: mode, Demo 5 menit, ☰ Menu. Tombol tema pindah ke Menu (tombol N tetap), tombol Presentasi hanya muncul untuk keluar dari mode presentasi.
+2. **Visual**: satu pilihan tampilan berisi kamera 3D dan "2D · Denah" menggantikan tombol 3D/2D plus daftar kamera. Chip "Tanpa/Dengan protokol" dihapus karena mode sudah terlihat di bilah atas.
+3. **Bilah bawah**: dari delapan kendali menjadi empat. Tombol adegan (◀, Lanjut ▶) hanya muncul saat demo atau presentasi; tombol Aksi hanya muncul bila ada keputusan menunggu. Laci "⋯ Kendali" dihapus: gangguan dan respons lapangan digabung dalam satu menu **⚡ Intervensi**; verifikasi SBM, naikkan tahap, jalankan kartu, dan tombol Pemda pindah ke tab Kerangka (bagian Kendali manual, tombol M); ulang skenario dan rewind pindah ke Menu. Tombol Grafik pindah ke Menu.
+4. **Grafik**: tampilan ringkas menampilkan satu grafik dengan pilihan di judulnya (mis. Stok · Antrean · Tunggu); tampilan lengkap tetap menampilkan semua berdampingan.
+5. **Tab Atur**: pilihan Kebijakan dihapus (sama dengan bilah atas); lima variabel kunci tampil, 21 lainnya terlipat dalam satu bagian. Tombol i diganti nama variabel yang bisa diklik; "Kembalikan bawaan" menjadi tautan.
+6. **Tab Metrik**: sebelas bagian lipat diringkas menjadi lima.
+
 ## Peta SPBU pilot Bali dan panel empat tab (9 Des 2026, siang)
 Engine, data historis, ambang bawaan, dan angka hasil model tidak berubah. Yang berubah: peta dan aset 3D/2D, serta susunan panel kanan.
 1. **SPBU representatif wilayah pilot Bali**, bukan salinan satu SPBU nyata: nomor fiktif "00.000.00", tanpa logo. Arsitektur mengikuti ketentuan bangunan berarsitektur Bali (Perda Provinsi Bali No. 5 Tahun 2005): tiang kanopi berlapis bata merah dengan pita dan kepala paras, hiasan ukiran pada lis kanopi dan menara kecil di sudutnya, minimarket bata dengan atap limasan genteng dua susun, teras bertiang kayu, tembok penyengker (rendah di depan, 1,8–2 m di sisi dan belakang), tugu gerbang di kedua sisi pintu masuk, keluar, dan gerbang servis, bale bengong beratap alang-alang, pelinggih penunggun karang berkain poleng dengan tedung, pohon beringin berkain poleng, canang di pulau pompa, gerbang, dan tiang harga.
@@ -3242,7 +3261,7 @@ const dayLbl = (x, sc = ST.scenario) => E.SCENARIOS[sc].historical ? `${Math.flo
 // ---------- keadaan aplikasi
 const RATES = [0.5, 1, 2, 5, 10, 20, 30, 40, 60, 120, 240];
 const ST = { simple: true, theme: 'auto', mode: 1, scenario: 'bali', policy: 'baseline', stress: 0.8, rate: 5, running: false, view: '3d', cam: 'iso', pres: false, scene: -1, sceneT0: 0, demoT0: 0, loop: false,
-  tab: 'atur', open: new Set(['g-perilaku']), info: new Set(), pend: new Set(), preset: null, wDirty: false }; // side panel: current tab, open sections, open explanations, pending edits
+  tab: 'atur', open: new Set(), info: new Set(), pend: new Set(), preset: null, wDirty: false }; // side panel: current tab, open sections, open explanations, pending edits
 const STRESS = [{ v: 0, n: 'Tanpa (hasil kalibrasi)' }, { v: 0.8, n: 'Sedang (uji stres)' }, { v: 1.5, n: 'Tinggi (uji stres)' }];
 let cfg = baseCfg();
 function baseCfg() { const c = E.defaultConfig(); c.panicK = { media: ST.stress }; return c; }
@@ -3267,7 +3286,7 @@ function rebuild({ scenario = ST.scenario, policy = ST.policy, toT = 0, twinOn =
   sim = new E.SPBUSim(cfg, scenario, policy); replayTo(sim, toT);
   twin = twinOn ? new E.SPBUSim(cfg, scenario, 'baseline') : null; if (twin) replayTo(twin, toT);
   tracker.reset(); tracker2.reset(); lastSide = ''; logN = -1; chartsDirty = true;
-  if (ST.mode === 4 || ST.open.has('cmp') || ST.open.has('kpi') || ST.open.has('opp')) scheduleFull();
+  if (ST.mode === 4 || ST.open.has('cmp')) scheduleFull();
 }
 function endT() { return sim.sc.days * 1440; }
 function act(name, arg, label) {
@@ -3308,8 +3327,7 @@ function v3status() {
   if (ST.loading3d) { el.textContent = 'Memuat 3D…'; el.className = 'chip warn show'; }
   else if (V3) { el.textContent = ''; el.className = 'chip'; }
   else { el.textContent = '2D · ' + (FAILTXT[FAIL] || '3D tidak tersedia'); el.className = 'chip red show'; el.title = 'Engine dan angka tetap sama; hanya tampilannya 2D.'; }
-  $('#bV3').disabled = !V3 && !ST.loading3d; $('#bV3').setAttribute('aria-pressed', String(ST.view === '3d')); $('#bV2').setAttribute('aria-pressed', String(ST.view === '2d'));
-  $('#bV3').title = V3 ? `3D${MOBILE || PARAMS.has('lite') ? ' (mode ringan)' : ''}` : (FAILTXT[FAIL] || 'Memuat');
+  const sel = $('#camSel'); if (sel) { $$('option', sel).forEach(o => { if (o.value !== '2d') o.disabled = !V3 && !ST.loading3d; }); sel.title = V3 ? `3D${MOBILE || PARAMS.has('lite') ? ' (mode ringan)' : ''} atau 2D` : (FAILTXT[FAIL] || 'Memuat 3D'); }
 }
 function setView(v) {
   if (v === '3d' && !V3) { toast(ST.loading3d ? '3D sedang dimuat…' : `3D tidak tersedia: ${FAILTXT[FAIL] || 'alasan tidak diketahui'}. Tampilan 2D memakai engine yang sama.`); v = '2d'; }
@@ -3319,7 +3337,7 @@ function setView(v) {
 function setCam(id, anim = true) {
   ST.cam = id; const c = CAMS.find(x => x.id === id) || CAMS[0];
   if (ST.view === '3d' && V3) V3.setCam(id, anim); else V2.setCam(c.v2, anim);
-  const sel = $('#camSel'); if (sel && sel.value !== id) sel.value = id;
+  const sel = $('#camSel'), v = ST.view === '2d' ? '2d' : id; if (sel && sel.value !== v) sel.value = v;
 }
 
 // ---------- tujuh indikator: format, kepastian, penyebab
@@ -3381,7 +3399,6 @@ function updHUD() {
   $('#stagePill').style.borderColor = STAGE_COL[sv.lvl];
   $('#clock').textContent = hhmm(s.t); $('#clockSub').textContent = `${dateStr(s.t)} · ${nf(ST.rate, ST.rate < 1 ? 1 : 0)} mnt/detik${ST.running ? '' : ' · jeda'}`;
   const f = s.flags, chips = [];
-  chips.push(`<span class="chip ${s.policy === 'protocol' ? 'ok' : ''}">${s.policy === 'protocol' ? 'Dengan protokol' : 'Tanpa protokol'}</span>`);
   if (E.SCENARIOS[ST.scenario].id === 'fiktif') chips.push('<span class="chip warn">Skenario fiktif, bukan data</span>');
   if (s.stockL <= 0.5) chips.push('<span class="chip red">Stok habis</span>');
   else if (f.restrict) chips.push('<span class="chip red">Pembatasan Pemda berlaku</span>');
@@ -3418,8 +3435,15 @@ let charts = [], chartsKey = '', chartsDirty = true, lastChartT = -1;
 function setCharts(key, defs) {
   if (chartsKey === key) return; chartsKey = key; const box = $('#charts'); box.innerHTML = ''; charts = [];
   box.className = defs.length === 2 ? 'c2' : defs.length === 4 ? 'c4' : '';
-  for (const d of defs) { const c = document.createElement('div'); c.className = 'cbox'; c.innerHTML = `<h4>${d.t}<span>${d.s || ''}</span></h4><div class="chart"></div>`; box.appendChild(c); charts.push(new LineChart(c.querySelector('.chart'), d.o || {})); }
+  // compact view shows one chart at a time; the switch in its header picks which
+  const on = Math.min(chartPick[key] ?? 0, defs.length - 1);
+  defs.forEach((d, i) => {
+    const pick = defs.length > 1 ? `<span class="cpick" role="group" aria-label="Pilih grafik">${defs.map((x, j) => `<button type="button" data-ci="${j}" aria-pressed="${j === i}">${x.n || x.t}</button>`).join('')}</span>` : '';
+    const c = document.createElement('div'); c.className = 'cbox' + (i === on ? ' on' : ''); c.innerHTML = `<h4><b class="ct">${d.t}</b>${pick}<span class="cs">${d.s || ''}</span></h4><div class="chart"></div>`; box.appendChild(c); charts.push(new LineChart(c.querySelector('.chart'), d.o || {}));
+  });
 }
+const chartPick = {};
+function pickChart(i) { chartPick[chartsKey] = i; $$('#charts .cbox').forEach((c, j) => c.classList.toggle('on', i === j)); charts[i]?.draw?.(); }
 function hourSeries(s, f, cur = true) { const hs = cur ? s.hours.concat([s.cur]) : s.hours; const out = []; hs.forEach((h, i) => { if (!h) return; const y = h === s.cur ? f({ ...h, stockL: s.stockL }, s) : f(h, s); out.push([1 + (i + 1) / 24, y]); }); return out; } // jam berjalan memakai stok saat ini
 const qMaxH = h => h.qMax, waitH = h => h.waitN ? h.waitSum / h.waitN : null, doiH = (h, s) => (h.stockL || 0) / s.normalL;
 function stageRibbon(s, key) { const items = []; let cur = null; s.hours.forEach((h, i) => { const l = h[key]; if (!cur || cur.l !== l) { cur = { l, x0: 1 + i / 24, x1: 1 + (i + 1) / 24 }; items.push(cur); } else cur.x1 = 1 + (i + 1) / 24; }); return items.map(it => ({ x0: it.x0, x1: it.x1, color: STAGE_COL[it.l], text: it.x1 - it.x0 > 0.8 ? E.LEVELS[it.l] : '' })); }
@@ -3432,7 +3456,7 @@ function updCharts(force) {
   const waitLines = { hlines: [{ y: 10, color: STAGE_COL[1] }, { y: 30, color: STAGE_COL[2] }, { y: 60, color: STAGE_COL[3], label: '60 mnt' }] };
   const nowV = [{ x: 1 + s.t / 1440, color: '@ink', label: 'sekarang', dash: [3, 3], w: 1 }];
   if (ST.mode === 1) {
-    setCharts('m1', [{ t: 'Data Bali: BBM masuk vs terjual (batang), sisa stok (garis)', s: 'KL/hari · seluruh SPBU Bali (D)' }, { t: 'Ketahanan stok (hari)', s: 'data Bali vs model SPBU representatif' }]);
+    setCharts('m1', [{ t: 'Data Bali: BBM masuk vs terjual (batang), sisa stok (garis)', n: 'Data Bali', s: 'KL/hari · seluruh SPBU Bali (D)' }, { t: 'Ketahanan stok (hari)', n: 'Ketahanan stok', s: 'data Bali vs model SPBU representatif' }]);
     const B = E.BALI, rr = E.replayBali(th5).rows;
     charts[0].set({ series: [{ name: 'BBM masuk', short: 'Masuk', color: SERIES.aqua, bar: true, pts: B.days.map((d, i) => [d, B.inflow[i]]) }, { name: 'BBM terjual', short: 'Terjual', color: SERIES.orange, bar: true, pts: B.days.map((d, i) => [d, B.sold[i]]) }, { name: 'Sisa stok SPBU', short: 'Stok', color: SERIES.blue, w: 2.5, pts: B.days.map((d, i) => [d, B.stock[i]]), dots: true }],
       xMin: 0.5, xMax: 22.5, xStep: 1, xFmt: x => String(x), tipX: x => `${x} Okt 2026`, yFmt: v => nf(v / 1000, 1) + 'rb', tipY: v => nf(v) + ' KL', padL: 44,
@@ -3443,7 +3467,7 @@ function updCharts(force) {
     return;
   }
   if (ST.mode === 4 || ST.mode === 5) {
-    setCharts('m45', [{ t: 'Antrean', s: 'maks per jam, kendaraan' }, { t: 'Waktu tunggu', s: 'rata-rata per jam, menit' }, { t: 'Ketahanan stok', s: 'hari' }, { t: 'Penjualan harian', s: '% normal' }]);
+    setCharts('m45', [{ t: 'Antrean', n: 'Antrean', s: 'maks per jam, kendaraan' }, { t: 'Waktu tunggu', n: 'Tunggu', s: 'rata-rata per jam, menit' }, { t: 'Ketahanan stok', n: 'Stok', s: 'hari' }, { t: 'Penjualan harian', n: 'Penjualan', s: '% normal' }]);
     if (!full) { charts.forEach(c => c.set({ series: [] })); return; }
     const two = f => [{ name: 'Tanpa protokol', short: 'Tanpa', color: SERIES.orange, pts: hourSeries(full.b, f, false) }, { name: 'Dengan protokol', short: 'Dengan', color: SERIES.blue, pts: hourSeries(full.p, f, false) }];
     const dd = r => r.dayStats.map(d => [d.day + 0.5, d.soldPct * 100]);
@@ -3453,7 +3477,7 @@ function updCharts(force) {
     charts[3].set({ series: [{ name: 'Tanpa protokol', short: 'Tanpa', color: SERIES.orange, pts: dd(full.b), dots: true }, { name: 'Dengan protokol', short: 'Dengan', color: SERIES.blue, pts: dd(full.p), dots: true }].concat(ST.scenario === 'bali' ? [{ name: 'Data Bali', short: 'Data', color: SERIES.aqua, pts: E.BALI.sold.map((v, i) => [i + 1.5, v / E.BALI.dNormal * 100]), dash: [4, 3] }] : []), ...xr, vlines: nowV, hlines: [{ y: 116, color: STAGE_COL[2], label: '+16%' }], yFmt: v => nf(v), tipY: v => nf(v) + '%' });
     return;
   }
-  setCharts('live', [{ t: 'Ketahanan stok', s: 'hari · garis = ambang slide 9' }, { t: 'Antrean', s: 'maks per jam, kendaraan' }, { t: 'Waktu tunggu', s: 'menit · garis 10/30/60' }]);
+  setCharts('live', [{ t: 'Ketahanan stok', n: 'Stok', s: 'hari · garis = ambang slide 9' }, { t: 'Antrean', n: 'Antrean', s: 'maks per jam, kendaraan' }, { t: 'Waktu tunggu', n: 'Tunggu', s: 'menit · garis 10/30/60' }]);
   charts[0].set({ series: [{ name: 'Ketahanan stok', color: SERIES.blue, pts: hourSeries(s, doiH) }], ...xr, yMin: 0, ...stockBands, ribbons: s.policy === 'protocol' ? [{ label: 'Tahap', items: stageRibbon(s, 'ver') }] : [{ label: 'Setara', items: stageRibbon(s, 'det') }], tipY: v => nf(v, 2) + ' hari' });
   charts[1].set({ series: [{ name: 'Antrean', color: SERIES.orange, pts: hourSeries(s, qMaxH) }], ...xr, yFmt: v => nf(v), yInt: true, minTop: 20 });
   charts[2].set({ series: [{ name: 'Waktu tunggu', color: SERIES.aqua, pts: hourSeries(s, waitH) }], ...xr, ...waitLines, yFmt: v => nf(v), yInt: true });
@@ -3592,9 +3616,9 @@ function retroTimeline() {
 // ---------- side panel: four fixed tabs in every mode (Atur · Kerangka · Indikator · Metrik)
 const SIDE_TABS = [['atur', 'Atur'], ['kerangka', 'Kerangka'], ['indikator', 'Indikator'], ['metrik', 'Metrik']];
 // earlier tab ids (scenes, links, tests) → [new tab, section to open]
-const TAB_ALIAS = { ringkas: ['atur'], param: ['atur'], lingkar: ['kerangka', 'loop'], data: ['metrik', 'data'], respons: ['kerangka'], alur: ['kerangka'], kartu: ['kerangka', 'kartu'], ind: ['indikator'], log: ['metrik', 'log'], banding: ['metrik', 'cmp', 'opp'], kpi: ['metrik', 'kpi', 'opp'], bcp: ['metrik', 'bcp'], tanya: ['metrik', 'tanya'], analisis: ['metrik', 'sweep'] };
+const TAB_ALIAS = { ringkas: ['atur'], param: ['atur', 'semua'], lingkar: ['kerangka', 'loop'], data: ['metrik', 'data'], respons: ['kerangka'], alur: ['kerangka'], kartu: ['kerangka', 'kartu'], manual: ['kerangka', 'manual'], ind: ['indikator'], log: ['metrik', 'log'], banding: ['metrik', 'cmp'], kpi: ['metrik', 'cmp'], bcp: ['metrik', 'log'], tanya: ['metrik', 'tanya'], analisis: ['metrik', 'lanjut'] };
 function renderTabs() { const cur = ST.tab; $('#sideTabs').innerHTML = SIDE_TABS.map(([id, n]) => `<button role="tab" type="button" data-tab="${id}" aria-selected="${cur === id}">${n}</button>`).join(''); }
-function setTab(id) { const a = TAB_ALIAS[id]; if (a) { id = a[0]; a.slice(1).forEach(x => ST.open.add(x)); } if (!SIDE_TABS.some(t => t[0] === id)) return; ST.tab = id; if (id === 'metrik' && (ST.open.has('cmp') || ST.open.has('kpi')) && !full && !fullBusy) scheduleFull(); renderTabs(); lastSide = ''; updSide(true); $('#sideBody').scrollTop = 0; }
+function setTab(id) { const a = TAB_ALIAS[id]; if (a) { id = a[0]; a.slice(1).forEach(x => ST.open.add(x)); } if (!SIDE_TABS.some(t => t[0] === id)) return; ST.tab = id; if (id === 'metrik' && ST.open.has('cmp') && !full && !fullBusy) scheduleFull(); renderTabs(); lastSide = ''; updSide(true); $('#sideBody').scrollTop = 0; }
 const PIPE = [['Data masuk', 'ATG, QR/EDC, laporan SPBU'], ['Baca 7 indikator', 'A · B · C vs ambang'], ['SBM verifikasi', '≤ 30 menit'], ['Tetapkan tahap', 'naik cepat'], ['Kartu aksi', '≤ 2–24 jam'], ['Komunikasi & turun', 'turun pelan 24 jam']];
 function pipeStep(s) { const st = s.stage; if (st.pending) return 2; if (s.cards.some(k => k.status === 'aktif')) return 4; if (st.lastBelow != null && st.ver > 0) return 5; if (st.ver > 0) return 4; return 1; }
 function pipeHTML(s) { const a = pipeStep(s); return `<div class="pipe">${PIPE.map((p, i) => `<div class="${i === a ? 'on' : i < a ? 'done' : ''}"><b>${i + 1}</b>${p[0]}<br><span class="note" style="margin:0">${p[1]}</span></div>`).join('')}</div>`; }
@@ -3648,36 +3672,41 @@ const fmtV = (v, x) => v[10] ? v[10](x) : nf(x, v[8]);
 const vChanged = v => Math.abs(v[3](cfg) - v[3](DEF)) > 1e-9;
 const tChanged = k => !!cfg[k] !== !!DEF[k];
 function markDirty(id) { ST.wDirty = true; if (id) ST.pend.add(id); ST.preset = null; const b = $('#wRun'); if (b) { b.classList.add('dirty'); b.textContent = `Terapkan ${ST.pend.size || ''} perubahan ▶`.replace('  ', ' '); } const p = $('#pendN'); if (p) p.textContent = `${ST.pend.size} perubahan belum diterapkan`; }
+// the label itself opens the explanation, so the panel needs no separate info buttons
+const vlab = (id, label, ch) => `<button class="vlab" type="button" data-info="${id}" aria-expanded="${ST.info.has(id)}" title="Klik untuk penjelasan">${ch ? '<i class="dot" title="Berbeda dari bawaan"></i>' : ''}${esc(label)}</button>`;
 function varHTML(v) {
   const val = v[3](cfg), ch = vChanged(v);
-  return `<div class="var${ch ? ' ch' : ''}"><div class="vh"><span>${ch ? '<i class="dot" title="Berbeda dari bawaan"></i>' : ''}${esc(v[2])}</span>${infoBtn(v[0], v[2])}<output>${fmtV(v, val)}</output></div><input type="range" data-v="${v[0]}" min="${v[5]}" max="${v[6]}" step="${v[7]}" value="${val}" aria-label="${esc(v[2])}">${hint(v[0], `${esc(v[9])} <span class="def">Bawaan ${fmtV(v, v[3](DEF))}.</span>`)}</div>`;
+  return `<div class="var${ch ? ' ch' : ''}"><div class="vh">${vlab(v[0], v[2], ch)}<output>${fmtV(v, val)}</output></div><input type="range" data-v="${v[0]}" min="${v[5]}" max="${v[6]}" step="${v[7]}" value="${val}" aria-label="${esc(v[2])}">${hint(v[0], `${esc(v[9])} <span class="def">Bawaan ${fmtV(v, v[3](DEF))}.</span>`)}</div>`;
 }
-function togHTML([k, , n, d]) { return `<div class="tog${tChanged(k) ? ' ch' : ''}"><label><input type="checkbox" data-t="${k}" ${cfg[k] ? 'checked' : ''}> ${esc(n)}</label>${infoBtn('t-' + k, n)}${hint('t-' + k, `${esc(d)} <span class="def">Bawaan ${DEF[k] ? 'aktif' : 'mati'}.</span>`)}</div>`; }
+function togHTML([k, , n, d]) { return `<div class="tog${tChanged(k) ? ' ch' : ''}"><input type="checkbox" data-t="${k}" ${cfg[k] ? 'checked' : ''} aria-label="${esc(n)}">${vlab('t-' + k, n, false)}${hint('t-' + k, `${esc(d)} <span class="def">Bawaan ${DEF[k] ? 'aktif' : 'mati'}.</span>`)}</div>`; }
+// the few variables the ALP story turns on: panic pressure, demand, supply lead time, Pemda delay, the operator pool
+const KEY_VARS = ['media', 'dem', 'lt', 'appr'], KEY_TOGS = ['backupList'];
 function aturHTML(s) {
-  const pol = ST.mode === 4 ? 'compare' : ST.mode === 3 ? 'protocol' : ST.mode === 2 ? 'baseline' : '';
   const seg = (attr, items, cur) => `<div class="seg" role="group">${items.map(([v, n, t]) => `<button type="button" ${attr}="${v}" aria-pressed="${cur === v}" title="${esc(t || n)}">${n}</button>`).join('')}</div>`;
   let h = `<h2>Atur simulasi</h2>`;
-  h += `<div class="field"><span class="flab">Skenario</span><select id="selSc" class="sbtn">${Object.values(E.SCENARIOS).map(c => `<option value="${c.id}" ${c.id === ST.scenario ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div><p class="note keep">${esc(E.SCENARIOS[ST.scenario].note)}</p>`;
-  h += `<div class="field"><span class="flab">Kebijakan</span>${seg('data-pol', [['baseline', 'Tanpa protokol', 'SPBU berjalan seperti kejadian nyata'], ['protocol', 'Dengan protokol', 'Tujuh indikator, verifikasi SBM, kartu aksi'], ['compare', 'Bandingkan', 'Dua lari dengan seed sama, berdampingan']], pol)}</div>`;
-  if (ST.mode === 1) h += `<div class="callout"><b>Mode Replay data Bali</b>Data krisis 1–22 Okt diputar apa adanya. Pilih kebijakan di atas, preset, atau ubah variabel lalu Terapkan untuk mulai bereksperimen.</div>`;
+  if (ST.mode === 1) h += `<div class="callout"><b>Mode Replay data Bali</b>Data 1–22 Okt diputar apa adanya. Pilih preset atau ubah variabel lalu Terapkan untuk mulai bereksperimen; mode lain ada di bilah atas.</div>`;
+  h += `<div class="field"><span class="flab">Skenario</span><select id="selSc" class="sbtn">${Object.values(E.SCENARIOS).map(c => `<option value="${c.id}" ${c.id === ST.scenario ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>`;
   h += `<div class="field"><span class="flab">Preset</span>${seg('data-preset', PRESETS.map(p => [p.id, p.n, p.d]), ST.preset)}</div>`;
-  h += `<p class="note keep">${ST.preset ? esc(PRESETS.find(p => p.id === ST.preset).d) : 'Preset mengisi beberapa variabel sekaligus dan langsung diterapkan. Ubahan manual menjadi pengaturan kustom.'}</p>`;
+  h += `<p class="note keep">${ST.preset ? esc(PRESETS.find(p => p.id === ST.preset).d) : 'Preset mengisi beberapa variabel sekaligus dan langsung berlaku.'}</p>`;
+  h += `<h3>Variabel kunci</h3>` + KEY_VARS.map(id => varHTML(VARS.find(v => v[0] === id))).join('') + KEY_TOGS.map(k => togHTML(TOGS.find(t => t[0] === k))).join('');
+  // everything else in one folded section, grouped by headings
+  let body = '', nch = 0;
   for (const [g, gn] of VGROUPS) {
     if (g === 'model' && ST.simple) continue;
-    const vs = VARS.filter(v => v[1] === g), ts = TOGS.filter(t => t[1] === g);
-    const nch = vs.filter(vChanged).length + ts.filter(t => tChanged(t[0])).length + (g === 'model' ? WDATA.filter(([k]) => !cfg.data[k]).length : 0);
-    let body = vs.map(varHTML).join('') + ts.map(togHTML).join('');
-    if (g === 'model') body += `<h3>Ketersediaan data</h3><p class="note">Sumber yang dimatikan membuat indikatornya Unknown dan tidak ikut menetapkan tahap.</p>` + WDATA.map(([k, n]) => `<div class="tog${cfg.data[k] ? '' : ' ch'}"><label><input type="checkbox" data-d="${k}" ${cfg.data[k] ? 'checked' : ''}> ${n}</label></div>`).join('');
-    h += sec('g-' + g, gn, body, nch ? `${nch} diubah` : '');
+    const vs = VARS.filter(v => v[1] === g && !KEY_VARS.includes(v[0])), ts = TOGS.filter(t => t[1] === g && !KEY_TOGS.includes(t[0]));
+    nch += vs.filter(vChanged).length + ts.filter(t => tChanged(t[0])).length + (g === 'model' ? WDATA.filter(([k]) => !cfg.data[k]).length : 0);
+    body += `<h3>${gn}</h3>` + vs.map(varHTML).join('') + ts.map(togHTML).join('');
+    if (g === 'model') body += `<p class="note">Sumber data yang dimatikan membuat indikatornya Unknown dan tidak ikut menetapkan tahap.</p>` + WDATA.map(([k, n]) => `<div class="tog${cfg.data[k] ? '' : ' ch'}"><label><input type="checkbox" data-d="${k}" ${cfg.data[k] ? 'checked' : ''}> ${n}</label></div>`).join('');
   }
-  h += `<div class="applyBar"><span id="pendN" class="note">${ST.pend.size ? ST.pend.size + ' perubahan belum diterapkan' : 'Semua perubahan sudah diterapkan'}</span><div class="row"><button class="sbtn pri${ST.wDirty ? ' dirty' : ''}" id="wRun" type="button">${ST.wDirty ? `Terapkan ${ST.pend.size} perubahan ▶` : 'Terapkan ▶'}</button><button class="sbtn" id="wReset" type="button">Kembalikan bawaan</button></div></div>`;
+  h += sec('semua', 'Variabel lainnya', body, nch ? `${nch} diubah` : `${VARS.length - KEY_VARS.length + TOGS.length - KEY_TOGS.length}`);
+  h += `<div class="applyBar"><span id="pendN" class="note">${ST.pend.size ? ST.pend.size + ' perubahan belum diterapkan' : 'Semua perubahan sudah diterapkan'}</span><div class="row"><button class="sbtn pri${ST.wDirty ? ' dirty' : ''}" id="wRun" type="button">${ST.wDirty ? `Terapkan ${ST.pend.size} perubahan ▶` : 'Terapkan ▶'}</button><button class="linkbtn" id="wReset" type="button">Kembalikan bawaan</button></div></div>`;
   return h;
 }
 function applyCfg(msg) {
   ST.wDirty = false; ST.pend.clear();
   if (ST.mode === 1) setMode(2, true);
   rebuild({ policy: ST.mode === 2 ? 'baseline' : 'protocol', toT: sim.t, twinOn: ST.mode === 4 });
-  if (ST.open.has('cmp') || ST.open.has('kpi')) scheduleFull();
+  if (ST.open.has('cmp')) scheduleFull();
   updAll(true); toast(msg || 'Diterapkan: simulasi dihitung ulang dari awal sampai jam sekarang.');
 }
 function setPolicy(p) { const m = { baseline: 2, protocol: 3, compare: 4 }[p]; if (m && m !== ST.mode) setMode(m); }
@@ -3690,7 +3719,7 @@ function kerangkaHTML(s) {
     h += `<h2>Yang tercatat terjadi · Bali Okt 2026</h2><ul class="note" style="padding-left:18px;margin:4px 0">
       <li>4 Okt: BBM masuk 59% normal, belum terbaca sebagai tanda bahaya (D).</li><li>11 Okt: BBM masuk turun ke 49% normal; ketahanan stok 0,53 hari (D).</li><li>12–16 Okt: BBM masuk normal atau lebih (111–154%), tetapi penjualan naik hingga +35% sehingga stok tetap rendah (D).</li><li>Antrean 1–3 km, tunggu 4–8 jam; krisis 13 hari (S).</li><li>Respons ada tetapi mendadak: buka 24 jam tanpa persiapan, operator lelah, operator tambahan dari luar daerah (wawancara SBM, D).</li><li>Pembatasan terlambat karena belum ada kesepakatan dengan Pemda; gubernur bersedia setelah beberapa hari (VP Retail, D).</li><li>17 Okt: pembatasan pembelian berlaku; stok pulih (D).</li></ul>
       <div class="callout"><b>Akar masalah (slide 4)</b>Kekurangan pasokan hanya menjelaskan 11 Okt. Keputusan di SPBU tanpa pemicu terukur menjelaskan seluruh pembeda.</div>
-      <h2>Kerangka yang diusulkan</h2>${pipeHTML(s)}${ladderHTML(s)}<p class="note">Pilih "Dengan protokol" di tab Atur untuk melihat kerangka ini bekerja pada data yang sama.</p>`;
+      <h2>Kerangka yang diusulkan</h2>${pipeHTML(s)}${ladderHTML(s)}<p class="note">Pilih "Dengan protokol" di bilah atas untuk melihat kerangka ini bekerja pada data yang sama.</p>`;
     return h + sec('loop', 'Lingkar panic buying', () => loopHTML(s));
   }
   const st = s.stage;
@@ -3704,9 +3733,20 @@ function kerangkaHTML(s) {
     h += `<h3>Koordinasi Pemda</h3>${pemdaHTML(s)}<p class="note">Keputusan pembatasan ada di Pemda; protokol menjanjikan usulan ≤ 24 jam setelah Krisis.</p>`;
     h += `<label class="note" style="display:block;margin-top:8px"><input type="checkbox" id="cbManual" ${cfg.verifyMin >= 30 ? 'checked' : ''}> Verifikasi manual oleh operator (otomatis pada batas 30 menit)</label>`;
   }
+  if (s.policy === 'protocol') h += sec('manual', 'Kendali manual (SBM, kartu, Pemda)', () => manualHTML());
   h += sec('kartu', 'Semua kartu aksi per tahap', () => `<p class="note">Pemicu, PIC, dan batas waktu dari slide 10. Kartu Normal adalah syarat kesiapan.</p>${cardsHTML(s, false)}`, `${E.CARDS.length} kartu`);
   h += sec('loop', 'Lingkar panic buying', () => loopHTML(s));
   return h;
+}
+
+// manual protocol controls (keyboard letters in kbd); the decision on restrictions stays with Pemda
+function manualHTML() {
+  const b = (a, n, k) => `<button class="sbtn" type="button" data-a="${a}">${n}${k ? `<kbd>${k}</kbd>` : ''}</button>`;
+  const cards = E.CARDS.filter(k => k.st > 0);
+  return `<h3>Tahap (SBM)</h3><div class="row">${b('verify', 'Verifikasi SBM', 'Y')}${b('escalate', 'Naikkan satu tahap', 'E')}</div>
+    <h3>Kartu aksi</h3><p class="note">Jalankan kartu lebih cepat dari jadwal model.</p><div class="row"><select id="selCard" class="sbtn" aria-label="Pilih kartu aksi">${cards.map(k => `<option value="${k.id}">${k.id} · ${esc(k.t)}</option>`).join('')}</select><button class="sbtn" type="button" data-x="card">Jalankan</button></div>
+    <h3>Pemda</h3><p class="note">Hipotetis untuk latihan; keputusan nyata ada di Pemda.</p><div class="row">${b('notify', 'Info awal', 'I')}${b('propose', 'Ajukan usulan', 'J')}${b('approve', 'Setujui', 'A')}${b('reject', 'Tolak', 'X')}</div>
+    <div class="row" style="margin-top:6px"><select id="selApp" class="sbtn" aria-label="Jeda keputusan Pemda">${[0, 6, 12, 24, 48, 72, 96].map(v => `<option value="${v}" ${v === cfg.approvalH ? 'selected' : ''}>Jeda keputusan ${v} jam</option>`).join('')}</select></div>`;
 }
 
 // ----- Indikator
@@ -3723,20 +3763,12 @@ function liveHTML(s) {
 }
 function metrikHTML(s) {
   let h = `<h2>Metrik sekarang</h2>${liveHTML(s)}`;
-  if (ST.mode === 1) h += sec('data', 'Data harian Bali 1–22 Okt', () => { const rr = E.replayBali(cfg.th[5]).rows; const d = dayOf(s.t);
-    return `<p class="note">Data seluruh SPBU Bali (slide 2, D). Kolom tahap = uji retrospektif bila protokol berlaku (slide 11). Klik baris untuk melompat ke tanggal itu.</p><table><thead><tr><th>Tgl</th><th class="r">Stok</th><th class="r">Masuk</th><th class="r">Terjual</th><th class="r">Hari</th><th>Tahap</th></tr></thead><tbody>${E.BALI.days.map((dd, i) => `<tr class="${dd === d ? 'cur' : ''}" data-day="${dd}" style="cursor:pointer"><td>${dd} Okt</td><td class="r">${nf(E.BALI.stock[i])}</td><td class="r" ${rr[i].sig ? 'style="color:var(--warnInk)"' : ''}>${nf(E.BALI.inflow[i])}</td><td class="r">${nf(E.BALI.sold[i])}</td><td class="r">${nf(E.BALI.stock[i] / E.BALI.dNormal, 2)}</td><td>${lvChip(rr[i].stage)}</td></tr>`).join('')}</tbody></table><p class="note">KL. Hari = stok ÷ 3.027 KL (penjualan normal 1–10 Okt). Angka kuning = BBM masuk &lt; 70% normal (sinyal Waspada).</p>`; }, '22 hari');
-  if (ST.scenario === 'bali') h += sec('retro', 'Uji retrospektif data Bali', () => retroTimeline());
-  h += sec('cmp', 'Tanpa vs dengan protokol (lari penuh)', () => full ? `<p class="note">Kondisi awal, gangguan, dan seed acak sama (${cfg.seed}). ${cfg.panicK.media ? `Uji stres pemberitaan ${nf(cfg.panicK.media, 1)} aktif.` : 'Tanpa uji stres (hasil kalibrasi).'}</p>${cmpTable(full.sb, full.sp)}${observations()}` : '<p class="note">Menghitung dua lari penuh…</p>', full ? 'siap' : '');
-  h += sec('kpi', 'KPI protokol (slide 12)', () => full ? kpiCompact() + `<div class="row"><button class="sbtn" id="bKpiFull" type="button">Tabel lengkap empat kolom</button></div>` : '<p class="note">Menghitung…</p>');
-  h += sec('opp', 'Opportunity loss (dirupiahkan)', () => full ? oppHTML(full.sb, full.sp) : '<p class="note">Menghitung…</p>');
+  if (ST.scenario === 'bali') h += sec('data', 'Data Bali dan uji retrospektif', () => { const tbl = (() => { const rr = E.replayBali(cfg.th[5]).rows; const d = dayOf(s.t);
+    return `<p class="note">Data seluruh SPBU Bali (slide 2, D). Kolom tahap = uji retrospektif bila protokol berlaku (slide 11). Klik baris untuk melompat ke tanggal itu.</p><table><thead><tr><th>Tgl</th><th class="r">Stok</th><th class="r">Masuk</th><th class="r">Terjual</th><th class="r">Hari</th><th>Tahap</th></tr></thead><tbody>${E.BALI.days.map((dd, i) => `<tr class="${dd === d ? 'cur' : ''}" data-day="${dd}" style="cursor:pointer"><td>${dd} Okt</td><td class="r">${nf(E.BALI.stock[i])}</td><td class="r" ${rr[i].sig ? 'style="color:var(--warnInk)"' : ''}>${nf(E.BALI.inflow[i])}</td><td class="r">${nf(E.BALI.sold[i])}</td><td class="r">${nf(E.BALI.stock[i] / E.BALI.dNormal, 2)}</td><td>${lvChip(rr[i].stage)}</td></tr>`).join('')}</tbody></table><p class="note">KL. Hari = stok ÷ 3.027 KL (penjualan normal 1–10 Okt). Angka kuning = BBM masuk &lt; 70% normal (sinyal Waspada).</p>`; })(); return tbl + '<h3>Uji retrospektif: kapan protokol akan bereaksi</h3>' + retroTimeline(); }, '22 hari');
+  h += sec('cmp', 'Hasil: tanpa vs dengan protokol', () => full ? (full ? `<p class="note">Kondisi awal, gangguan, dan seed acak sama (${cfg.seed}). ${cfg.panicK.media ? `Uji stres pemberitaan ${nf(cfg.panicK.media, 1)} aktif.` : 'Tanpa uji stres (hasil kalibrasi).'}</p>${cmpTable(full.sb, full.sp)}${observations()}` : '<p class="note">Menghitung dua lari penuh…</p>') + '<h3>KPI protokol (slide 12)</h3>' + kpiCompact() + `<div class="row"><button class="sbtn" id="bKpiFull" type="button">Tabel lengkap empat kolom</button></div>` + '<h3>Opportunity loss (dirupiahkan)</h3>' + oppHTML(full.sb, full.sp) : '<p class="note">Menghitung dua lari penuh…</p>', full ? 'siap' : '');
   h += sec('tanya', 'Pertanyaan penilai (what-if)', () => `<p class="note">Klik satu pertanyaan. Simulator menyiapkan variabelnya, membuka mode Bandingkan (seed sama), dan melompat ke waktu yang relevan.</p>${WQ.map((w, i) => `<button class="qbtn" data-q="${i}" type="button">${esc(w.q)}</button>`).join('')}${wNote ? `<div class="callout"><b>Sedang dijalankan</b>${esc(wNote)}</div>` : ''}`, `${WQ.length}`);
-  h += sec('robust', 'Uji ketahanan dan Monte Carlo', () => `<div class="row" style="margin:4px 0 8px"><select id="selStress" class="sbtn">${STRESS.map(x => `<option value="${x.v}" ${x.v === cfg.panicK.media ? 'selected' : ''}>Pemberitaan: ${x.n}</option>`).join('')}</select><button class="sbtn" id="bRobust" type="button">Uji ketahanan hasil</button><button class="sbtn" id="bMC" type="button">Monte Carlo 20 seed</button></div><div id="robust">${robustHTML}</div>`);
-  if (!ST.simple) {
-    h += sec('sweep', 'Sapuan parameter (model)', () => `<div class="row"><select id="swP" class="sbtn">${SWEEPS.map((x, i) => `<option value="${i}">${x.n}</option>`).join('')}</select><button class="sbtn" id="swRun" type="button">Jalankan sapuan</button><button class="sbtn" id="bMC2" type="button">Monte Carlo 20 seed</button></div><div id="sweepOut">${sweepHTML}</div>`);
-    h += sec('sens', 'Sensitivitas ambang stok (data Bali)', () => sensTable());
-  }
-  h += sec('log', s.policy === 'protocol' ? 'Log audit protokol' : 'Log kejadian', () => logHTML(s, 120), `${s.log.length}`);
-  h += sec('bcp', 'BCP SPBU (dokumen pendukung)', () => bcpHTML(s));
+  h += sec('lanjut', 'Analisis lanjutan', () => '<h3>Uji ketahanan dan Monte Carlo</h3>' + (`<div class="row" style="margin:4px 0 8px"><select id="selStress" class="sbtn">${STRESS.map(x => `<option value="${x.v}" ${x.v === cfg.panicK.media ? 'selected' : ''}>Pemberitaan: ${x.n}</option>`).join('')}</select><button class="sbtn" id="bRobust" type="button">Uji ketahanan hasil</button><button class="sbtn" id="bMC" type="button">Monte Carlo 20 seed</button></div><div id="robust">${robustHTML}</div>`) + (ST.simple ? '<p class="note">Sapuan parameter dan sensitivitas ambang ada di tampilan lengkap (☰ Menu).</p>' : '<h3>Sapuan parameter (model)</h3>' + (`<div class="row"><select id="swP" class="sbtn">${SWEEPS.map((x, i) => `<option value="${i}">${x.n}</option>`).join('')}</select><button class="sbtn" id="swRun" type="button">Jalankan sapuan</button><button class="sbtn" id="bMC2" type="button">Monte Carlo 20 seed</button></div><div id="sweepOut">${sweepHTML}</div>`) + '<h3>Sensitivitas ambang stok (data Bali)</h3>' + sensTable()));
+  h += sec('log', 'Log dan BCP', () => `<h3>${s.policy === 'protocol' ? 'Log audit protokol' : 'Log kejadian'}</h3>` + logHTML(s, 120) + '<h3>BCP SPBU</h3>' + bcpHTML(s), `${s.log.length}`);
   return h;
 }
 function sideHTML() {
@@ -3847,7 +3879,7 @@ function goScene(i) {
   const fromT = sim ? sim.t : 0;
   actions = []; cfg = baseCfg(); cfg.panicK.media = sc.stress ?? 0.8; ST.stress = cfg.panicK.media; ST.wDirty = false; ST.pend.clear(); ST.preset = null;
   cfg.verifyMin = sc.manualVerify ? 30 : 20;
-  closeDrawer(); closePops();
+  closePops();
   setMode(sc.mode, true);
   const go = () => { rebuild({ scenario: sc.scenario, policy: sc.policy, toT: sc.at, twinOn: sc.mode === 4 }); ST.until = sc.until ?? null; setRate(sc.rate ?? 5); setRunning(!!sc.run); setCam(sc.cam); ST.loop = !!sc.loop; if (sc.tab) setTab(sc.tab); caption(sc); updAll(true); updBar(); };
   if (sc.fx === 'rewind') { setRunning(false); rewindFx(fromT, sc.at, go); } else go();
@@ -3877,6 +3909,7 @@ function nextAction(s) {
 function act0(id) { act('card', id, 'Kartu ' + id + ' dijalankan manual'); }
 let actKey = '';
 function updBar() {
+  $('#bar').classList.toggle('demo', ST.scene >= 0 || ST.pres);
   const b = $('#bAct'), a = nextAction(sim); const key = a ? a.label : '';
   if (key !== actKey) { actKey = key; b.textContent = a ? `${a.label}${a.key ? ' ⏎' : ''}` : 'Tidak ada aksi menunggu'; b.disabled = !a; b.classList.toggle('hot', !!a && !a.soft); b.title = a ? 'Aksi yang disarankan sekarang (Enter)' : 'Aksi akan muncul saat protokol meminta keputusan'; }
   if (ST.scene >= 0) {
@@ -3905,7 +3938,7 @@ function setMode(m, fromScene) {
 }
 function setRate(r) { ST.rate = r; const sel = $('#selRate'); if (sel) sel.value = String(r); }
 function setRunning(on) { ST.running = on; const b = $('#bPlay'); if (b) { b.textContent = on ? '❚❚ Jeda' : '▶ Jalan'; b.classList.toggle('on', on); } }
-function emergencyReset() { actions = []; cfg = baseCfg(); ST.wDirty = false; ST.scene = -1; ST.demoT0 = 0; ST.tab = 'atur'; ST.open = new Set(['g-perilaku']); ST.pend.clear(); ST.preset = null; caption(null); setRunning(false); closeDrawer(); closePops(); setMode(1, true); rebuild({ scenario: 'bali', policy: 'baseline', toT: T(1, 6), twinOn: false }); setRate(5); setCam('iso'); setView(V3 ? '3d' : '2d'); closeModal(); updBar(); toast('Reset darurat: kembali ke awal (1 Okt 06.00, Replay Bali).'); }
+function emergencyReset() { actions = []; cfg = baseCfg(); ST.wDirty = false; ST.scene = -1; ST.demoT0 = 0; ST.tab = 'atur'; ST.open = new Set(); ST.pend.clear(); ST.preset = null; caption(null); setRunning(false); closePops(); setMode(1, true); rebuild({ scenario: 'bali', policy: 'baseline', toT: T(1, 6), twinOn: false }); setRate(5); setCam('iso'); setView(V3 ? '3d' : '2d'); closeModal(); updBar(); toast('Reset darurat: kembali ke awal (1 Okt 06.00, Replay Bali).'); }
 const ALABEL = { supply: 'Gangguan pasokan: separuh kiriman 24 jam ke depan batal', surge: 'Lonjakan permintaan +30% selama 12 jam', panic: 'Panic buying dipicu', stockout: 'Stok dipaksa habis (uji kondisi)', crew: 'Kekurangan operator 12 jam', verify: 'Verifikasi SBM', escalate: 'SBM menaikkan satu tahap', notify: 'Info awal ke Pemda', propose: 'Usulan pembatasan ke Pemda', approve: 'Pemda menyetujui (hipotetis)', reject: 'Pemda menolak (hipotetis)', restrict: 'Pembatasan diaktifkan manual (hipotetis)', backup: 'Operator cadangan dikerahkan', realloc: 'Alokasi ulang pasokan', lanes: 'Jalur motor dan mobil dipisah' };
 function doAct(a) {
   if (a === 'escalate') return act('escalate', 'operator: alasan dicatat saat demo', ALABEL.escalate);
@@ -3914,32 +3947,19 @@ function doAct(a) {
 }
 function rewind() {
   const sc = ST.scenario; const t0 = sc === 'bali' ? T(3, 22) : sc === 'fiktif' ? T(2, 22) : Math.max(0, (actions.filter(a => a.scope === 'shock').map(a => a.t).sort((a, b) => a - b)[0] ?? sim.t) - 120);
-  const from = sim.t; ST.scene = -1; caption(null); setRunning(false); closeDrawer();
+  const from = sim.t; ST.scene = -1; caption(null); setRunning(false);
   rewindFx(from, t0, () => { setMode(4, true); rebuild({ scenario: sc, policy: 'protocol', toT: t0, twinOn: true }); setRunning(true); setRate(Math.max(ST.rate, 40)); renderTabs(); updAll(true); toast('Rewind: gangguan dan seed sama, kini dengan protokol; panel kecil = tanpa protokol.'); });
 }
 // ---------- laci kendali lengkap, menu, panduan
-function drawerHTML() {
-  const cards = E.CARDS.filter(k => k.st > 0);
-  const g = (t, p, body) => `<div class="dg"><h3>${t}</h3><p>${p}</p><div class="row">${body}</div></div>`;
-  const b = (a, n, k) => `<button class="sbtn" type="button" data-a="${a}">${n}${k ? `<kbd>${k}</kbd>` : ''}</button>`;
-  return g('Jalannya simulasi', 'Kecepatan, mulai ulang skenario, atau putar ulang krisis dengan protokol.', `<select id="selRate2" class="sbtn" aria-label="Kecepatan">${RATES.map(r => `<option value="${r}" ${r === ST.rate ? 'selected' : ''}>${nf(r, r < 1 ? 1 : 0)} mnt/detik</option>`).join('')}</select><button class="sbtn" type="button" data-x="reset">Ulang skenario</button><button class="sbtn" type="button" data-x="rewind">⏪ Rewind krisis<kbd>R</kbd></button><button class="sbtn" type="button" data-x="compare">Bandingkan<kbd>B</kbd></button>`)
-    + g('Tahap (SBM)', 'Verifikasi tahap yang terdeteksi, atau naikkan satu tahap dengan alasan tercatat.', b('verify', 'Verifikasi SBM', 'Y') + b('escalate', 'Naikkan satu tahap', 'E'))
-    + g('Kartu aksi', 'Jalankan kartu lebih cepat dari jadwal model.', `<select id="selCard" class="sbtn" aria-label="Pilih kartu aksi">${cards.map(k => `<option value="${k.id}">${k.id} · ${esc(k.t)}</option>`).join('')}</select><button class="sbtn pri" type="button" data-x="card">Jalankan</button>`)
-    + g('Pemda', 'Keputusan pembatasan ada di Pemda; tombol ini hipotetis untuk latihan.', b('notify', 'Info awal', 'I') + b('propose', 'Ajukan usulan', 'J') + b('approve', 'Setujui', 'A') + b('reject', 'Tolak', 'X') + `<select id="selApp" class="sbtn" aria-label="Jeda keputusan Pemda">${[0, 6, 12, 24, 48, 72, 96].map(v => `<option value="${v}" ${v === cfg.approvalH ? 'selected' : ''}>Jeda keputusan ${v} jam</option>`).join('')}</select>`)
-    + g('Respons lapangan (manual)', 'Tindakan di luar kartu, berlaku di kedua kebijakan.', b('backup', 'Operator cadangan', 'Q') + b('realloc', 'Alokasi ulang pasokan', 'W') + b('lanes', 'Pisah jalur motor/mobil', 'Z') + b('restrict', 'Berlakukan pembatasan', 'L'))
-    + g('Darurat saat presentasi', 'Kembali ke awal tanpa memuat ulang halaman.', `<button class="sbtn" type="button" data-x="emg" style="background:#8f1d22;border-color:#c22c33;color:#fff">Reset darurat<kbd>0 0</kbd></button><button class="sbtn" type="button" data-x="help">Daftar pintasan<kbd>H</kbd></button>`);
-}
-function openDrawer() { $('#drawerBody').innerHTML = drawerHTML(); $('#drawer').classList.add('on'); $('#drawer').setAttribute('aria-hidden', 'false'); closePops(); }
-function closeDrawer() { const d = $('#drawer'); if (!d) return; d.classList.remove('on'); d.setAttribute('aria-hidden', 'true'); }
 function closePops() { $$('.pop').forEach(p => p.classList.remove('on')); $('#bMenu').setAttribute('aria-expanded', 'false'); $('#bGang').setAttribute('aria-expanded', 'false'); }
 function togglePop(id, btn) { const p = $(id), on = !p.classList.contains('on'); closePops(); if (on) { p.classList.add('on'); btn.setAttribute('aria-expanded', 'true'); p.querySelector('button')?.focus(); } }
 function guideModal() {
   openModal('Panduan singkat', [{ t: 'Panduan', html: `<div class="guide">
     <div><i>1</i><span><b>Tekan "▶ Demo 5 menit"</b>Simulator menyiapkan adegan 1. Setelah itu cukup tekan <b>Lanjut ▶</b> (atau →) untuk adegan berikutnya. Setiap adegan mengatur sendiri tanggal, kamera, dan kecepatan.</span></div>
     <div><i>2</i><span><b>Ikuti tombol oranye "Aksi"</b>Saat protokol meminta keputusan (verifikasi SBM, kartu aksi), tombol di bilah bawah menyala oranye. Tekan tombol itu atau Enter.</span></div>
-    <div><i>3</i><span><b>Sisanya ada di "⋯ Kendali" dan "⚡ Gangguan"</b>Gangguan pasokan, panic buying, tombol Pemda, respons lapangan, dan reset darurat tersimpan di sana supaya layar tetap bersih.</span></div>
-    <div><i>4</i><span><b>Panel kanan: Atur · Kerangka · Indikator · Metrik</b>Atur memilih skenario, kebijakan, dan preset, lalu variabel per kelompok (tombol <b>i</b> menjelaskan tiap variabel). Kerangka menunjukkan alur protokol, Indikator tujuh indikator, Metrik angka sekarang serta hasil perbandingan. Empat tab ini sama di semua mode.</span></div></div>
-    <p class="note">Tab di atas (Replay Bali, Tanpa protokol, Dengan protokol, Bandingkan) sama dengan pilihan Kebijakan di tab Atur. 3D/2D dan kamera ada di kanan atas visual.</p>
+    <div><i>3</i><span><b>Ganggu SPBU lewat "⚡ Intervensi"</b>Gangguan pasokan, panic buying, operator kurang, dan respons lapangan ada di satu menu itu. Tombol SBM dan Pemda ada di tab Kerangka; ulang skenario, tema, dan reset darurat di ☰ Menu.</span></div>
+    <div><i>4</i><span><b>Panel kanan: Atur · Kerangka · Indikator · Metrik</b>Atur memilih skenario, preset, dan lima variabel kunci (klik nama variabel untuk penjelasannya); variabel lain terlipat. Kerangka menunjukkan alur protokol, Indikator tujuh indikator, Metrik angka sekarang serta hasil perbandingan. Empat tab ini sama di semua mode.</span></div></div>
+    <p class="note">Mode dipilih di bilah atas (Replay Bali, Tanpa protokol, Dengan protokol, Bandingkan). Tampilan 3D/2D dan kamera ada di satu pilihan di kanan atas visual.</p>
     <div class="row"><button class="sbtn go" type="button" id="gDemo">▶ Mulai demo 5 menit</button><button class="sbtn" type="button" id="gFree">Jelajahi sendiri</button></div>` , after: () => { $('#gDemo').onclick = () => { closeModal(); goScene(0); }; $('#gFree').onclick = closeModal; } }]);
   LS.set('btq.sim.guide2', '1');
 }
@@ -4013,7 +4033,7 @@ function cycleTheme() { setTheme({ auto: 'light', light: 'dark', dark: 'auto' }[
 function flipTheme() { setTheme(isLight() ? 'dark' : 'light'); }
 
 function helpHTML() {
-  const K = [['Spasi', 'Jalan / jeda'], ['→ / ←', 'Adegan berikut / sebelumnya'], ['Enter', 'Jalankan tombol Aksi (oranye)'], ['1–4', 'Pindah mode (Replay, Tanpa, Dengan protokol, Bandingkan)'], ['+ / −', 'Kecepatan'], ['C', 'Kamera berikut'], ['V', '3D / 2D'], ['M', 'Buka/tutup ⋯ Kendali'], ['T', 'Mode presentasi'], ['N', 'Tema terang / gelap'], ['O', 'Tampilkan bilah kendali di mode presentasi'], ['F', 'Layar penuh'], ['G D U S K', 'Gangguan: pasokan, lonjakan, panic buying, stok habis, operator kurang'], ['Y E', 'Verifikasi SBM, naikkan tahap'], ['I J A X L', 'Info Pemda, ajukan usulan, setujui, tolak, pembatasan'], ['Q W Z', 'Operator cadangan, alokasi ulang, pisah jalur'], ['R', 'Rewind krisis'], ['B', 'Bandingkan'], ['P', 'Tangkapan layar'], ['0 0', 'Reset darurat (tekan 0 dua kali)'], ['H', 'Daftar pintasan'], ['Esc', 'Tutup jendela atau laci']];
+  const K = [['Spasi', 'Jalan / jeda'], ['→ / ←', 'Adegan berikut / sebelumnya'], ['Enter', 'Jalankan tombol Aksi (oranye)'], ['1–4', 'Pindah mode (Replay, Tanpa, Dengan protokol, Bandingkan)'], ['+ / −', 'Kecepatan'], ['C', 'Kamera berikut'], ['V', '3D / 2D'], ['M', 'Kendali manual protokol (tab Kerangka)'], ['T', 'Mode presentasi'], ['N', 'Tema terang / gelap'], ['O', 'Tampilkan bilah kendali di mode presentasi'], ['F', 'Layar penuh'], ['G D U S K', 'Gangguan: pasokan, lonjakan, panic buying, stok habis, operator kurang'], ['Y E', 'Verifikasi SBM, naikkan tahap'], ['I J A X L', 'Info Pemda, ajukan usulan, setujui, tolak, pembatasan'], ['Q W Z', 'Operator cadangan, alokasi ulang, pisah jalur'], ['R', 'Rewind krisis'], ['B', 'Bandingkan'], ['P', 'Tangkapan layar'], ['0 0', 'Reset darurat (tekan 0 dua kali)'], ['H', 'Daftar pintasan'], ['Esc', 'Tutup jendela atau laci']];
   return `<table><tbody>${K.map(k => `<tr><td style="width:130px"><kbd>${k[0]}</kbd></td><td>${k[1]}</td></tr>`).join('')}</tbody></table>`;
 }
 function kpiModal() { if (!full) { clearTimeout(fullTimer); computeFull(); } openModal('KPI protokol: baseline, target, hasil, status', [{ t: 'KPI', html: () => kpiHTML() + `<h2>Manfaat dirupiahkan (opportunity loss)</h2>${oppHTML(full.sb, full.sp)}<h2>Perbandingan lengkap</h2>${cmpTable(full.sb, full.sp)}` }]); }
@@ -4024,43 +4044,28 @@ function bind() {
   $('#bDemo').onclick = () => goScene(0);
   $('#bPres').onclick = togglePres; $('#opsTog').onclick = () => $('#app').classList.toggle('opsOn');
   $('#bMenu').onclick = e => { e.stopPropagation(); togglePop('#menuPop', $('#bMenu')); };
-  $('#bTheme').onclick = flipTheme;
-  $('#menuPop').onclick = e => { const b = e.target.closest('button'); if (!b) return; closePops(); ({ ui: () => setSimple(!ST.simple), theme: cycleTheme, pres: togglePres, guide: guideModal, kpi: kpiModal, bcp: () => openModal('BCP SPBU: DRA, BIA, prosedur pemulihan', [{ t: 'BCP', html: () => bcpHTML(sim) }]), docs: () => docsModal(0), shot: screenshot, fs: fullscreen, keys: () => openModal('Pintasan papan ketik', [{ t: 'Pintasan', html: helpHTML() }]), emg: emgPress })[b.dataset.menu]?.(); };
+  $('#menuPop').onclick = e => { const b = e.target.closest('button'); if (!b) return; closePops(); ({ ui: () => setSimple(!ST.simple), theme: cycleTheme, pres: togglePres, guide: guideModal, kpi: kpiModal, bcp: () => openModal('BCP SPBU: DRA, BIA, prosedur pemulihan', [{ t: 'BCP', html: () => bcpHTML(sim) }]), docs: () => docsModal(0), charts: () => setChartsOn($('#dock').classList.contains('noCharts')), reset: () => { actions = []; rebuild({ toT: 0 }); setRunning(false); updAll(true); toast('Skenario diulang dari awal.'); }, rewind: () => rewind(), shot: screenshot, fs: fullscreen, keys: () => openModal('Pintasan papan ketik', [{ t: 'Pintasan', html: helpHTML() }]), emg: emgPress })[b.dataset.menu]?.(); };
   $('#bGang').onclick = e => { e.stopPropagation(); togglePop('#gangPop', $('#bGang')); };
   $('#gangPop').onclick = e => { const b = e.target.closest('button'); if (!b) return; closePops(); doAct(b.dataset.a); };
   document.addEventListener('click', e => { if (!e.target.closest('.pop') && !e.target.closest('#bMenu') && !e.target.closest('#bGang')) closePops(); });
-  $('#bMore').onclick = () => $('#drawer').classList.contains('on') ? closeDrawer() : openDrawer();
-  $('#drawerClose').onclick = closeDrawer;
-  $('#drawerBody').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.a) return doAct(b.dataset.a);
-    switch (b.dataset.x) {
-      case 'reset': actions = []; rebuild({ toT: 0 }); setRunning(false); toast('Skenario diulang dari awal.'); break;
-      case 'rewind': rewind(); break;
-      case 'compare': closeDrawer(); setMode(4); break;
-      case 'card': act0($('#selCard').value); break;
-      case 'emg': emgPress(); break;
-      case 'help': openModal('Pintasan papan ketik', [{ t: 'Pintasan', html: helpHTML() }]); break;
-    }
-  });
-  $('#drawerBody').addEventListener('change', e => { if (e.target.id === 'selRate2') setRate(+e.target.value); if (e.target.id === 'selApp') { cfg.approvalH = +e.target.value; toast('Jeda keputusan Pemda: ' + cfg.approvalH + ' jam'); lastSide = ''; } });
   $('#selRate').innerHTML = RATES.map(r => `<option value="${r}">${nf(r, r < 1 ? 1 : 0)} mnt/detik</option>`).join(''); setRate(ST.rate);
   $('#selRate').onchange = e => setRate(+e.target.value);
   $('#bPlay').onclick = () => { if (sim.t >= endT()) rebuild({ toT: 0 }); setRunning(!ST.running); };
   $('#bPrev').onclick = () => goScene(ST.scene < 0 ? 0 : ST.scene - 1);
   $('#bNext').onclick = () => goScene(ST.scene + 1);
   $('#bAct').onclick = () => { const a = nextAction(sim); if (a) a.run(); actKey = ''; updBar(); };
-  $('#bCharts').onclick = () => setChartsOn(!$('#dock').classList.contains('noCharts') ? false : true);
+  $('#charts').addEventListener('click', e => { const b = e.target.closest('[data-ci]'); if (b) pickChart(+b.dataset.ci); });
   $('#mclose').onclick = closeModal; $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
-  $('#camSel').innerHTML = CAMS.map((c, i) => `<option value="${c.id}">Kamera: ${c.n}</option>`).join('');
-  $('#camSel').onchange = e => setCam(e.target.value);
-  $('#bV3').onclick = () => setView('3d'); $('#bV2').onclick = () => setView('2d');
+  $('#camSel').innerHTML = CAMS.map(c => `<option value="${c.id}">3D · ${c.n}</option>`).join('') + '<option value="2d">2D · Denah</option>';
+  $('#camSel').onchange = e => { const v = e.target.value; if (v === '2d') setView('2d'); else { ST.cam = v; setView('3d'); } };
   $('#sideTabs').onclick = e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab); };
   const side = $('#sideBody');
   side.addEventListener('click', e => {
     const b = e.target.closest('button, tr[data-day]'); if (!b) return;
     if (b.dataset.day) { const d = +b.dataset.day; rebuild({ scenario: 'bali', policy: 'baseline', toT: T(d, 7), twinOn: false }); setRunning(false); updAll(true); return; }
     if (b.dataset.card) return act0(b.dataset.card);
+    if (b.dataset.a) return doAct(b.dataset.a);
+    if (b.dataset.x === 'card') return act0($('#selCard').value);
     if (b.dataset.q != null) return runQuestion(+b.dataset.q);
     if (b.dataset.info) { const k = b.dataset.info; if (ST.info.has(k)) ST.info.delete(k); else ST.info.add(k); lastSide = ''; return updSide(true); }
     if (b.dataset.pol) return setPolicy(b.dataset.pol);
@@ -4082,6 +4087,7 @@ function bind() {
   });
   side.addEventListener('change', e => {
     const t = e.target;
+    if (t.id === 'selApp') { cfg.approvalH = +t.value; toast('Jeda keputusan Pemda: ' + cfg.approvalH + ' jam'); }
     if (t.id === 'selSc') { actions = []; if (ST.mode === 1 && t.value !== 'bali') setMode(2, true); rebuild({ scenario: t.value, policy: ST.mode === 2 || ST.mode === 1 ? 'baseline' : 'protocol', toT: t.value === 'bali' ? T(10, 6) : T(1, 6), twinOn: ST.mode === 4 }); updAll(true); toast('Skenario: ' + E.SCENARIOS[t.value].name); }
     if (t.id === 'selStress') { cfg.panicK.media = +t.value; ST.stress = +t.value; robustHTML = ''; rebuild({ toT: sim.t }); updAll(true); }
     if (t.id === 'cbManual') { cfg.verifyMin = t.checked ? 30 : 20; toast(t.checked ? 'Verifikasi manual: tekan tombol Aksi atau Y; otomatis pada batas 30 menit.' : 'Verifikasi otomatis setelah 20 menit.'); }
@@ -4091,12 +4097,12 @@ function bind() {
     lastSide = '';
   });
   // collapsible sections: remember which are open; the comparison is computed when first opened
-  side.addEventListener('toggle', e => { const d = e.target; if (!d.matches || !d.matches('details.sec')) return; const id = d.dataset.sec; const was = ST.open.has(id); if (d.open) ST.open.add(id); else ST.open.delete(id); if (was === d.open) return; if (d.open && ['cmp', 'kpi', 'opp'].includes(id) && !full && !fullBusy) scheduleFull(); lastSide = ''; updSide(true); }, true);
+  side.addEventListener('toggle', e => { const d = e.target; if (!d.matches || !d.matches('details.sec')) return; const id = d.dataset.sec; const was = ST.open.has(id); if (d.open) ST.open.add(id); else ST.open.delete(id); if (was === d.open) return; if (d.open && id === 'cmp' && !full && !fullBusy) scheduleFull(); lastSide = ''; updSide(true); }, true);
   document.addEventListener('keydown', onKey);
   document.addEventListener('fullscreenchange', () => setTimeout(resize, 60));
   window.addEventListener('resize', resize);
 }
-function setChartsOn(on) { $('#dock').classList.toggle('noCharts', !on); $('#bCharts').setAttribute('aria-pressed', String(on)); $('#bCharts').textContent = on ? 'Grafik' : 'Grafik ▴'; LS.set('btq.sim.charts', on ? '1' : '0'); setTimeout(() => { resize(); chartsKey = ''; updCharts(true); }, 30); }
+function setChartsOn(on) { $('#dock').classList.toggle('noCharts', !on); const mc = $('#mCharts'); if (mc) mc.innerHTML = on ? 'Sembunyikan grafik<small>Visual SPBU memakai seluruh tinggi layar</small>' : 'Tampilkan grafik<small>Grafik di bawah visual SPBU</small>'; LS.set('btq.sim.charts', on ? '1' : '0'); setTimeout(() => { resize(); chartsKey = ''; updCharts(true); }, 30); }
 function applyWhatIf(scn, t) { rebuild({ scenario: scn, policy: 'protocol', toT: t, twinOn: false }); scheduleFull(); updAll(true); }
 function runQuestion(i) {
   const w = WQ[i]; actions = []; cfg = baseCfg(); cfg.panicK.media = 0; w.set(cfg); ST.stress = cfg.panicK.media; ST.wDirty = false;
@@ -4110,7 +4116,7 @@ let emgT = 0; function emgPress() { if (performance.now() - emgT < 2000) { emgT 
 function onKey(e) {
   if (e.target.matches('input, select, textarea')) return; if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key;
-  if (k === 'Escape') { closeModal(); closeDrawer(); closePops(); return; }
+  if (k === 'Escape') { closeModal(); closePops(); return; }
   if ($('#modal').classList.contains('on') && k !== 'h' && k !== 'H') return;
   const map = { g: 'supply', d: 'surge', u: 'panic', s: 'stockout', k: 'crew', y: 'verify', e: 'escalate', i: 'notify', j: 'propose', a: 'approve', x: 'reject', l: 'restrict', q: 'backup', w: 'realloc', z: 'lanes' };
   const lk = k.toLowerCase();
@@ -4123,7 +4129,7 @@ function onKey(e) {
   else if (k === '-' || k === '_') { const i = RATES.indexOf(ST.rate); setRate(RATES[Math.max(0, i - 1)]); }
   else if (lk === 'c') { const i = CAMS.findIndex(c => c.id === ST.cam); setCam(CAMS[(i + 1) % CAMS.length].id); }
   else if (lk === 'v') setView(ST.view === '3d' ? '2d' : '3d');
-  else if (lk === 'm') $('#drawer').classList.contains('on') ? closeDrawer() : openDrawer();
+  else if (lk === 'm') { ST.open.add('manual'); setTab('kerangka'); }
   else if (lk === 't') togglePres();
   else if (lk === 'n') flipTheme();
   else if (lk === 'o') $('#app').classList.toggle('opsOn');
@@ -4193,7 +4199,7 @@ async function boot() {
   const stObs = new ResizeObserver(() => { stageFit(); if (V3) V3.resize(); }); stObs.observe($('#stage'));
   rebuild({ scenario: 'bali', policy: 'baseline', toT: T(1, 6), twinOn: false });
   setMode(1, true); setRate(5); setRunning(false);
-  if (LS.get('btq.sim.charts') === '0' && !ST.simple) setChartsOn(false); // compact view always shows its two charts
+  if (LS.get('btq.sim.charts') === '0') setChartsOn(false);
   updAll(true); updBar();
   $('#boot').remove();
   requestAnimationFrame(frame);

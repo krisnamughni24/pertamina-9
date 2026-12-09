@@ -28,7 +28,7 @@ const dayLbl = (x, sc = ST.scenario) => E.SCENARIOS[sc].historical ? `${Math.flo
 // ---------- keadaan aplikasi
 const RATES = [0.5, 1, 2, 5, 10, 20, 30, 40, 60, 120, 240];
 const ST = { simple: true, theme: 'auto', mode: 1, scenario: 'bali', policy: 'baseline', stress: 0.8, rate: 5, running: false, view: '3d', cam: 'iso', pres: false, scene: -1, sceneT0: 0, demoT0: 0, loop: false,
-  tab: 'atur', open: new Set(['g-perilaku']), info: new Set(), pend: new Set(), preset: null, wDirty: false }; // side panel: current tab, open sections, open explanations, pending edits
+  tab: 'atur', open: new Set(), info: new Set(), pend: new Set(), preset: null, wDirty: false }; // side panel: current tab, open sections, open explanations, pending edits
 const STRESS = [{ v: 0, n: 'Tanpa (hasil kalibrasi)' }, { v: 0.8, n: 'Sedang (uji stres)' }, { v: 1.5, n: 'Tinggi (uji stres)' }];
 let cfg = baseCfg();
 function baseCfg() { const c = E.defaultConfig(); c.panicK = { media: ST.stress }; return c; }
@@ -53,7 +53,7 @@ function rebuild({ scenario = ST.scenario, policy = ST.policy, toT = 0, twinOn =
   sim = new E.SPBUSim(cfg, scenario, policy); replayTo(sim, toT);
   twin = twinOn ? new E.SPBUSim(cfg, scenario, 'baseline') : null; if (twin) replayTo(twin, toT);
   tracker.reset(); tracker2.reset(); lastSide = ''; logN = -1; chartsDirty = true;
-  if (ST.mode === 4 || ST.open.has('cmp') || ST.open.has('kpi') || ST.open.has('opp')) scheduleFull();
+  if (ST.mode === 4 || ST.open.has('cmp')) scheduleFull();
 }
 function endT() { return sim.sc.days * 1440; }
 function act(name, arg, label) {
@@ -94,8 +94,7 @@ function v3status() {
   if (ST.loading3d) { el.textContent = 'Memuat 3D…'; el.className = 'chip warn show'; }
   else if (V3) { el.textContent = ''; el.className = 'chip'; }
   else { el.textContent = '2D · ' + (FAILTXT[FAIL] || '3D tidak tersedia'); el.className = 'chip red show'; el.title = 'Engine dan angka tetap sama; hanya tampilannya 2D.'; }
-  $('#bV3').disabled = !V3 && !ST.loading3d; $('#bV3').setAttribute('aria-pressed', String(ST.view === '3d')); $('#bV2').setAttribute('aria-pressed', String(ST.view === '2d'));
-  $('#bV3').title = V3 ? `3D${MOBILE || PARAMS.has('lite') ? ' (mode ringan)' : ''}` : (FAILTXT[FAIL] || 'Memuat');
+  const sel = $('#camSel'); if (sel) { $$('option', sel).forEach(o => { if (o.value !== '2d') o.disabled = !V3 && !ST.loading3d; }); sel.title = V3 ? `3D${MOBILE || PARAMS.has('lite') ? ' (mode ringan)' : ''} atau 2D` : (FAILTXT[FAIL] || 'Memuat 3D'); }
 }
 function setView(v) {
   if (v === '3d' && !V3) { toast(ST.loading3d ? '3D sedang dimuat…' : `3D tidak tersedia: ${FAILTXT[FAIL] || 'alasan tidak diketahui'}. Tampilan 2D memakai engine yang sama.`); v = '2d'; }
@@ -105,7 +104,7 @@ function setView(v) {
 function setCam(id, anim = true) {
   ST.cam = id; const c = CAMS.find(x => x.id === id) || CAMS[0];
   if (ST.view === '3d' && V3) V3.setCam(id, anim); else V2.setCam(c.v2, anim);
-  const sel = $('#camSel'); if (sel && sel.value !== id) sel.value = id;
+  const sel = $('#camSel'), v = ST.view === '2d' ? '2d' : id; if (sel && sel.value !== v) sel.value = v;
 }
 
 // ---------- tujuh indikator: format, kepastian, penyebab
@@ -167,7 +166,6 @@ function updHUD() {
   $('#stagePill').style.borderColor = STAGE_COL[sv.lvl];
   $('#clock').textContent = hhmm(s.t); $('#clockSub').textContent = `${dateStr(s.t)} · ${nf(ST.rate, ST.rate < 1 ? 1 : 0)} mnt/detik${ST.running ? '' : ' · jeda'}`;
   const f = s.flags, chips = [];
-  chips.push(`<span class="chip ${s.policy === 'protocol' ? 'ok' : ''}">${s.policy === 'protocol' ? 'Dengan protokol' : 'Tanpa protokol'}</span>`);
   if (E.SCENARIOS[ST.scenario].id === 'fiktif') chips.push('<span class="chip warn">Skenario fiktif, bukan data</span>');
   if (s.stockL <= 0.5) chips.push('<span class="chip red">Stok habis</span>');
   else if (f.restrict) chips.push('<span class="chip red">Pembatasan Pemda berlaku</span>');
@@ -204,8 +202,15 @@ let charts = [], chartsKey = '', chartsDirty = true, lastChartT = -1;
 function setCharts(key, defs) {
   if (chartsKey === key) return; chartsKey = key; const box = $('#charts'); box.innerHTML = ''; charts = [];
   box.className = defs.length === 2 ? 'c2' : defs.length === 4 ? 'c4' : '';
-  for (const d of defs) { const c = document.createElement('div'); c.className = 'cbox'; c.innerHTML = `<h4>${d.t}<span>${d.s || ''}</span></h4><div class="chart"></div>`; box.appendChild(c); charts.push(new LineChart(c.querySelector('.chart'), d.o || {})); }
+  // compact view shows one chart at a time; the switch in its header picks which
+  const on = Math.min(chartPick[key] ?? 0, defs.length - 1);
+  defs.forEach((d, i) => {
+    const pick = defs.length > 1 ? `<span class="cpick" role="group" aria-label="Pilih grafik">${defs.map((x, j) => `<button type="button" data-ci="${j}" aria-pressed="${j === i}">${x.n || x.t}</button>`).join('')}</span>` : '';
+    const c = document.createElement('div'); c.className = 'cbox' + (i === on ? ' on' : ''); c.innerHTML = `<h4><b class="ct">${d.t}</b>${pick}<span class="cs">${d.s || ''}</span></h4><div class="chart"></div>`; box.appendChild(c); charts.push(new LineChart(c.querySelector('.chart'), d.o || {}));
+  });
 }
+const chartPick = {};
+function pickChart(i) { chartPick[chartsKey] = i; $$('#charts .cbox').forEach((c, j) => c.classList.toggle('on', i === j)); charts[i]?.draw?.(); }
 function hourSeries(s, f, cur = true) { const hs = cur ? s.hours.concat([s.cur]) : s.hours; const out = []; hs.forEach((h, i) => { if (!h) return; const y = h === s.cur ? f({ ...h, stockL: s.stockL }, s) : f(h, s); out.push([1 + (i + 1) / 24, y]); }); return out; } // jam berjalan memakai stok saat ini
 const qMaxH = h => h.qMax, waitH = h => h.waitN ? h.waitSum / h.waitN : null, doiH = (h, s) => (h.stockL || 0) / s.normalL;
 function stageRibbon(s, key) { const items = []; let cur = null; s.hours.forEach((h, i) => { const l = h[key]; if (!cur || cur.l !== l) { cur = { l, x0: 1 + i / 24, x1: 1 + (i + 1) / 24 }; items.push(cur); } else cur.x1 = 1 + (i + 1) / 24; }); return items.map(it => ({ x0: it.x0, x1: it.x1, color: STAGE_COL[it.l], text: it.x1 - it.x0 > 0.8 ? E.LEVELS[it.l] : '' })); }
@@ -218,7 +223,7 @@ function updCharts(force) {
   const waitLines = { hlines: [{ y: 10, color: STAGE_COL[1] }, { y: 30, color: STAGE_COL[2] }, { y: 60, color: STAGE_COL[3], label: '60 mnt' }] };
   const nowV = [{ x: 1 + s.t / 1440, color: '@ink', label: 'sekarang', dash: [3, 3], w: 1 }];
   if (ST.mode === 1) {
-    setCharts('m1', [{ t: 'Data Bali: BBM masuk vs terjual (batang), sisa stok (garis)', s: 'KL/hari · seluruh SPBU Bali (D)' }, { t: 'Ketahanan stok (hari)', s: 'data Bali vs model SPBU representatif' }]);
+    setCharts('m1', [{ t: 'Data Bali: BBM masuk vs terjual (batang), sisa stok (garis)', n: 'Data Bali', s: 'KL/hari · seluruh SPBU Bali (D)' }, { t: 'Ketahanan stok (hari)', n: 'Ketahanan stok', s: 'data Bali vs model SPBU representatif' }]);
     const B = E.BALI, rr = E.replayBali(th5).rows;
     charts[0].set({ series: [{ name: 'BBM masuk', short: 'Masuk', color: SERIES.aqua, bar: true, pts: B.days.map((d, i) => [d, B.inflow[i]]) }, { name: 'BBM terjual', short: 'Terjual', color: SERIES.orange, bar: true, pts: B.days.map((d, i) => [d, B.sold[i]]) }, { name: 'Sisa stok SPBU', short: 'Stok', color: SERIES.blue, w: 2.5, pts: B.days.map((d, i) => [d, B.stock[i]]), dots: true }],
       xMin: 0.5, xMax: 22.5, xStep: 1, xFmt: x => String(x), tipX: x => `${x} Okt 2026`, yFmt: v => nf(v / 1000, 1) + 'rb', tipY: v => nf(v) + ' KL', padL: 44,
@@ -229,7 +234,7 @@ function updCharts(force) {
     return;
   }
   if (ST.mode === 4 || ST.mode === 5) {
-    setCharts('m45', [{ t: 'Antrean', s: 'maks per jam, kendaraan' }, { t: 'Waktu tunggu', s: 'rata-rata per jam, menit' }, { t: 'Ketahanan stok', s: 'hari' }, { t: 'Penjualan harian', s: '% normal' }]);
+    setCharts('m45', [{ t: 'Antrean', n: 'Antrean', s: 'maks per jam, kendaraan' }, { t: 'Waktu tunggu', n: 'Tunggu', s: 'rata-rata per jam, menit' }, { t: 'Ketahanan stok', n: 'Stok', s: 'hari' }, { t: 'Penjualan harian', n: 'Penjualan', s: '% normal' }]);
     if (!full) { charts.forEach(c => c.set({ series: [] })); return; }
     const two = f => [{ name: 'Tanpa protokol', short: 'Tanpa', color: SERIES.orange, pts: hourSeries(full.b, f, false) }, { name: 'Dengan protokol', short: 'Dengan', color: SERIES.blue, pts: hourSeries(full.p, f, false) }];
     const dd = r => r.dayStats.map(d => [d.day + 0.5, d.soldPct * 100]);
@@ -239,7 +244,7 @@ function updCharts(force) {
     charts[3].set({ series: [{ name: 'Tanpa protokol', short: 'Tanpa', color: SERIES.orange, pts: dd(full.b), dots: true }, { name: 'Dengan protokol', short: 'Dengan', color: SERIES.blue, pts: dd(full.p), dots: true }].concat(ST.scenario === 'bali' ? [{ name: 'Data Bali', short: 'Data', color: SERIES.aqua, pts: E.BALI.sold.map((v, i) => [i + 1.5, v / E.BALI.dNormal * 100]), dash: [4, 3] }] : []), ...xr, vlines: nowV, hlines: [{ y: 116, color: STAGE_COL[2], label: '+16%' }], yFmt: v => nf(v), tipY: v => nf(v) + '%' });
     return;
   }
-  setCharts('live', [{ t: 'Ketahanan stok', s: 'hari · garis = ambang slide 9' }, { t: 'Antrean', s: 'maks per jam, kendaraan' }, { t: 'Waktu tunggu', s: 'menit · garis 10/30/60' }]);
+  setCharts('live', [{ t: 'Ketahanan stok', n: 'Stok', s: 'hari · garis = ambang slide 9' }, { t: 'Antrean', n: 'Antrean', s: 'maks per jam, kendaraan' }, { t: 'Waktu tunggu', n: 'Tunggu', s: 'menit · garis 10/30/60' }]);
   charts[0].set({ series: [{ name: 'Ketahanan stok', color: SERIES.blue, pts: hourSeries(s, doiH) }], ...xr, yMin: 0, ...stockBands, ribbons: s.policy === 'protocol' ? [{ label: 'Tahap', items: stageRibbon(s, 'ver') }] : [{ label: 'Setara', items: stageRibbon(s, 'det') }], tipY: v => nf(v, 2) + ' hari' });
   charts[1].set({ series: [{ name: 'Antrean', color: SERIES.orange, pts: hourSeries(s, qMaxH) }], ...xr, yFmt: v => nf(v), yInt: true, minTop: 20 });
   charts[2].set({ series: [{ name: 'Waktu tunggu', color: SERIES.aqua, pts: hourSeries(s, waitH) }], ...xr, ...waitLines, yFmt: v => nf(v), yInt: true });
@@ -378,9 +383,9 @@ function retroTimeline() {
 // ---------- side panel: four fixed tabs in every mode (Atur · Kerangka · Indikator · Metrik)
 const SIDE_TABS = [['atur', 'Atur'], ['kerangka', 'Kerangka'], ['indikator', 'Indikator'], ['metrik', 'Metrik']];
 // earlier tab ids (scenes, links, tests) → [new tab, section to open]
-const TAB_ALIAS = { ringkas: ['atur'], param: ['atur'], lingkar: ['kerangka', 'loop'], data: ['metrik', 'data'], respons: ['kerangka'], alur: ['kerangka'], kartu: ['kerangka', 'kartu'], ind: ['indikator'], log: ['metrik', 'log'], banding: ['metrik', 'cmp', 'opp'], kpi: ['metrik', 'kpi', 'opp'], bcp: ['metrik', 'bcp'], tanya: ['metrik', 'tanya'], analisis: ['metrik', 'sweep'] };
+const TAB_ALIAS = { ringkas: ['atur'], param: ['atur', 'semua'], lingkar: ['kerangka', 'loop'], data: ['metrik', 'data'], respons: ['kerangka'], alur: ['kerangka'], kartu: ['kerangka', 'kartu'], manual: ['kerangka', 'manual'], ind: ['indikator'], log: ['metrik', 'log'], banding: ['metrik', 'cmp'], kpi: ['metrik', 'cmp'], bcp: ['metrik', 'log'], tanya: ['metrik', 'tanya'], analisis: ['metrik', 'lanjut'] };
 function renderTabs() { const cur = ST.tab; $('#sideTabs').innerHTML = SIDE_TABS.map(([id, n]) => `<button role="tab" type="button" data-tab="${id}" aria-selected="${cur === id}">${n}</button>`).join(''); }
-function setTab(id) { const a = TAB_ALIAS[id]; if (a) { id = a[0]; a.slice(1).forEach(x => ST.open.add(x)); } if (!SIDE_TABS.some(t => t[0] === id)) return; ST.tab = id; if (id === 'metrik' && (ST.open.has('cmp') || ST.open.has('kpi')) && !full && !fullBusy) scheduleFull(); renderTabs(); lastSide = ''; updSide(true); $('#sideBody').scrollTop = 0; }
+function setTab(id) { const a = TAB_ALIAS[id]; if (a) { id = a[0]; a.slice(1).forEach(x => ST.open.add(x)); } if (!SIDE_TABS.some(t => t[0] === id)) return; ST.tab = id; if (id === 'metrik' && ST.open.has('cmp') && !full && !fullBusy) scheduleFull(); renderTabs(); lastSide = ''; updSide(true); $('#sideBody').scrollTop = 0; }
 const PIPE = [['Data masuk', 'ATG, QR/EDC, laporan SPBU'], ['Baca 7 indikator', 'A · B · C vs ambang'], ['SBM verifikasi', '≤ 30 menit'], ['Tetapkan tahap', 'naik cepat'], ['Kartu aksi', '≤ 2–24 jam'], ['Komunikasi & turun', 'turun pelan 24 jam']];
 function pipeStep(s) { const st = s.stage; if (st.pending) return 2; if (s.cards.some(k => k.status === 'aktif')) return 4; if (st.lastBelow != null && st.ver > 0) return 5; if (st.ver > 0) return 4; return 1; }
 function pipeHTML(s) { const a = pipeStep(s); return `<div class="pipe">${PIPE.map((p, i) => `<div class="${i === a ? 'on' : i < a ? 'done' : ''}"><b>${i + 1}</b>${p[0]}<br><span class="note" style="margin:0">${p[1]}</span></div>`).join('')}</div>`; }
@@ -434,36 +439,41 @@ const fmtV = (v, x) => v[10] ? v[10](x) : nf(x, v[8]);
 const vChanged = v => Math.abs(v[3](cfg) - v[3](DEF)) > 1e-9;
 const tChanged = k => !!cfg[k] !== !!DEF[k];
 function markDirty(id) { ST.wDirty = true; if (id) ST.pend.add(id); ST.preset = null; const b = $('#wRun'); if (b) { b.classList.add('dirty'); b.textContent = `Terapkan ${ST.pend.size || ''} perubahan ▶`.replace('  ', ' '); } const p = $('#pendN'); if (p) p.textContent = `${ST.pend.size} perubahan belum diterapkan`; }
+// the label itself opens the explanation, so the panel needs no separate info buttons
+const vlab = (id, label, ch) => `<button class="vlab" type="button" data-info="${id}" aria-expanded="${ST.info.has(id)}" title="Klik untuk penjelasan">${ch ? '<i class="dot" title="Berbeda dari bawaan"></i>' : ''}${esc(label)}</button>`;
 function varHTML(v) {
   const val = v[3](cfg), ch = vChanged(v);
-  return `<div class="var${ch ? ' ch' : ''}"><div class="vh"><span>${ch ? '<i class="dot" title="Berbeda dari bawaan"></i>' : ''}${esc(v[2])}</span>${infoBtn(v[0], v[2])}<output>${fmtV(v, val)}</output></div><input type="range" data-v="${v[0]}" min="${v[5]}" max="${v[6]}" step="${v[7]}" value="${val}" aria-label="${esc(v[2])}">${hint(v[0], `${esc(v[9])} <span class="def">Bawaan ${fmtV(v, v[3](DEF))}.</span>`)}</div>`;
+  return `<div class="var${ch ? ' ch' : ''}"><div class="vh">${vlab(v[0], v[2], ch)}<output>${fmtV(v, val)}</output></div><input type="range" data-v="${v[0]}" min="${v[5]}" max="${v[6]}" step="${v[7]}" value="${val}" aria-label="${esc(v[2])}">${hint(v[0], `${esc(v[9])} <span class="def">Bawaan ${fmtV(v, v[3](DEF))}.</span>`)}</div>`;
 }
-function togHTML([k, , n, d]) { return `<div class="tog${tChanged(k) ? ' ch' : ''}"><label><input type="checkbox" data-t="${k}" ${cfg[k] ? 'checked' : ''}> ${esc(n)}</label>${infoBtn('t-' + k, n)}${hint('t-' + k, `${esc(d)} <span class="def">Bawaan ${DEF[k] ? 'aktif' : 'mati'}.</span>`)}</div>`; }
+function togHTML([k, , n, d]) { return `<div class="tog${tChanged(k) ? ' ch' : ''}"><input type="checkbox" data-t="${k}" ${cfg[k] ? 'checked' : ''} aria-label="${esc(n)}">${vlab('t-' + k, n, false)}${hint('t-' + k, `${esc(d)} <span class="def">Bawaan ${DEF[k] ? 'aktif' : 'mati'}.</span>`)}</div>`; }
+// the few variables the ALP story turns on: panic pressure, demand, supply lead time, Pemda delay, the operator pool
+const KEY_VARS = ['media', 'dem', 'lt', 'appr'], KEY_TOGS = ['backupList'];
 function aturHTML(s) {
-  const pol = ST.mode === 4 ? 'compare' : ST.mode === 3 ? 'protocol' : ST.mode === 2 ? 'baseline' : '';
   const seg = (attr, items, cur) => `<div class="seg" role="group">${items.map(([v, n, t]) => `<button type="button" ${attr}="${v}" aria-pressed="${cur === v}" title="${esc(t || n)}">${n}</button>`).join('')}</div>`;
   let h = `<h2>Atur simulasi</h2>`;
-  h += `<div class="field"><span class="flab">Skenario</span><select id="selSc" class="sbtn">${Object.values(E.SCENARIOS).map(c => `<option value="${c.id}" ${c.id === ST.scenario ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div><p class="note keep">${esc(E.SCENARIOS[ST.scenario].note)}</p>`;
-  h += `<div class="field"><span class="flab">Kebijakan</span>${seg('data-pol', [['baseline', 'Tanpa protokol', 'SPBU berjalan seperti kejadian nyata'], ['protocol', 'Dengan protokol', 'Tujuh indikator, verifikasi SBM, kartu aksi'], ['compare', 'Bandingkan', 'Dua lari dengan seed sama, berdampingan']], pol)}</div>`;
-  if (ST.mode === 1) h += `<div class="callout"><b>Mode Replay data Bali</b>Data krisis 1–22 Okt diputar apa adanya. Pilih kebijakan di atas, preset, atau ubah variabel lalu Terapkan untuk mulai bereksperimen.</div>`;
+  if (ST.mode === 1) h += `<div class="callout"><b>Mode Replay data Bali</b>Data 1–22 Okt diputar apa adanya. Pilih preset atau ubah variabel lalu Terapkan untuk mulai bereksperimen; mode lain ada di bilah atas.</div>`;
+  h += `<div class="field"><span class="flab">Skenario</span><select id="selSc" class="sbtn">${Object.values(E.SCENARIOS).map(c => `<option value="${c.id}" ${c.id === ST.scenario ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>`;
   h += `<div class="field"><span class="flab">Preset</span>${seg('data-preset', PRESETS.map(p => [p.id, p.n, p.d]), ST.preset)}</div>`;
-  h += `<p class="note keep">${ST.preset ? esc(PRESETS.find(p => p.id === ST.preset).d) : 'Preset mengisi beberapa variabel sekaligus dan langsung diterapkan. Ubahan manual menjadi pengaturan kustom.'}</p>`;
+  h += `<p class="note keep">${ST.preset ? esc(PRESETS.find(p => p.id === ST.preset).d) : 'Preset mengisi beberapa variabel sekaligus dan langsung berlaku.'}</p>`;
+  h += `<h3>Variabel kunci</h3>` + KEY_VARS.map(id => varHTML(VARS.find(v => v[0] === id))).join('') + KEY_TOGS.map(k => togHTML(TOGS.find(t => t[0] === k))).join('');
+  // everything else in one folded section, grouped by headings
+  let body = '', nch = 0;
   for (const [g, gn] of VGROUPS) {
     if (g === 'model' && ST.simple) continue;
-    const vs = VARS.filter(v => v[1] === g), ts = TOGS.filter(t => t[1] === g);
-    const nch = vs.filter(vChanged).length + ts.filter(t => tChanged(t[0])).length + (g === 'model' ? WDATA.filter(([k]) => !cfg.data[k]).length : 0);
-    let body = vs.map(varHTML).join('') + ts.map(togHTML).join('');
-    if (g === 'model') body += `<h3>Ketersediaan data</h3><p class="note">Sumber yang dimatikan membuat indikatornya Unknown dan tidak ikut menetapkan tahap.</p>` + WDATA.map(([k, n]) => `<div class="tog${cfg.data[k] ? '' : ' ch'}"><label><input type="checkbox" data-d="${k}" ${cfg.data[k] ? 'checked' : ''}> ${n}</label></div>`).join('');
-    h += sec('g-' + g, gn, body, nch ? `${nch} diubah` : '');
+    const vs = VARS.filter(v => v[1] === g && !KEY_VARS.includes(v[0])), ts = TOGS.filter(t => t[1] === g && !KEY_TOGS.includes(t[0]));
+    nch += vs.filter(vChanged).length + ts.filter(t => tChanged(t[0])).length + (g === 'model' ? WDATA.filter(([k]) => !cfg.data[k]).length : 0);
+    body += `<h3>${gn}</h3>` + vs.map(varHTML).join('') + ts.map(togHTML).join('');
+    if (g === 'model') body += `<p class="note">Sumber data yang dimatikan membuat indikatornya Unknown dan tidak ikut menetapkan tahap.</p>` + WDATA.map(([k, n]) => `<div class="tog${cfg.data[k] ? '' : ' ch'}"><label><input type="checkbox" data-d="${k}" ${cfg.data[k] ? 'checked' : ''}> ${n}</label></div>`).join('');
   }
-  h += `<div class="applyBar"><span id="pendN" class="note">${ST.pend.size ? ST.pend.size + ' perubahan belum diterapkan' : 'Semua perubahan sudah diterapkan'}</span><div class="row"><button class="sbtn pri${ST.wDirty ? ' dirty' : ''}" id="wRun" type="button">${ST.wDirty ? `Terapkan ${ST.pend.size} perubahan ▶` : 'Terapkan ▶'}</button><button class="sbtn" id="wReset" type="button">Kembalikan bawaan</button></div></div>`;
+  h += sec('semua', 'Variabel lainnya', body, nch ? `${nch} diubah` : `${VARS.length - KEY_VARS.length + TOGS.length - KEY_TOGS.length}`);
+  h += `<div class="applyBar"><span id="pendN" class="note">${ST.pend.size ? ST.pend.size + ' perubahan belum diterapkan' : 'Semua perubahan sudah diterapkan'}</span><div class="row"><button class="sbtn pri${ST.wDirty ? ' dirty' : ''}" id="wRun" type="button">${ST.wDirty ? `Terapkan ${ST.pend.size} perubahan ▶` : 'Terapkan ▶'}</button><button class="linkbtn" id="wReset" type="button">Kembalikan bawaan</button></div></div>`;
   return h;
 }
 function applyCfg(msg) {
   ST.wDirty = false; ST.pend.clear();
   if (ST.mode === 1) setMode(2, true);
   rebuild({ policy: ST.mode === 2 ? 'baseline' : 'protocol', toT: sim.t, twinOn: ST.mode === 4 });
-  if (ST.open.has('cmp') || ST.open.has('kpi')) scheduleFull();
+  if (ST.open.has('cmp')) scheduleFull();
   updAll(true); toast(msg || 'Diterapkan: simulasi dihitung ulang dari awal sampai jam sekarang.');
 }
 function setPolicy(p) { const m = { baseline: 2, protocol: 3, compare: 4 }[p]; if (m && m !== ST.mode) setMode(m); }
@@ -476,7 +486,7 @@ function kerangkaHTML(s) {
     h += `<h2>Yang tercatat terjadi · Bali Okt 2026</h2><ul class="note" style="padding-left:18px;margin:4px 0">
       <li>4 Okt: BBM masuk 59% normal, belum terbaca sebagai tanda bahaya (D).</li><li>11 Okt: BBM masuk turun ke 49% normal; ketahanan stok 0,53 hari (D).</li><li>12–16 Okt: BBM masuk normal atau lebih (111–154%), tetapi penjualan naik hingga +35% sehingga stok tetap rendah (D).</li><li>Antrean 1–3 km, tunggu 4–8 jam; krisis 13 hari (S).</li><li>Respons ada tetapi mendadak: buka 24 jam tanpa persiapan, operator lelah, operator tambahan dari luar daerah (wawancara SBM, D).</li><li>Pembatasan terlambat karena belum ada kesepakatan dengan Pemda; gubernur bersedia setelah beberapa hari (VP Retail, D).</li><li>17 Okt: pembatasan pembelian berlaku; stok pulih (D).</li></ul>
       <div class="callout"><b>Akar masalah (slide 4)</b>Kekurangan pasokan hanya menjelaskan 11 Okt. Keputusan di SPBU tanpa pemicu terukur menjelaskan seluruh pembeda.</div>
-      <h2>Kerangka yang diusulkan</h2>${pipeHTML(s)}${ladderHTML(s)}<p class="note">Pilih "Dengan protokol" di tab Atur untuk melihat kerangka ini bekerja pada data yang sama.</p>`;
+      <h2>Kerangka yang diusulkan</h2>${pipeHTML(s)}${ladderHTML(s)}<p class="note">Pilih "Dengan protokol" di bilah atas untuk melihat kerangka ini bekerja pada data yang sama.</p>`;
     return h + sec('loop', 'Lingkar panic buying', () => loopHTML(s));
   }
   const st = s.stage;
@@ -490,9 +500,20 @@ function kerangkaHTML(s) {
     h += `<h3>Koordinasi Pemda</h3>${pemdaHTML(s)}<p class="note">Keputusan pembatasan ada di Pemda; protokol menjanjikan usulan ≤ 24 jam setelah Krisis.</p>`;
     h += `<label class="note" style="display:block;margin-top:8px"><input type="checkbox" id="cbManual" ${cfg.verifyMin >= 30 ? 'checked' : ''}> Verifikasi manual oleh operator (otomatis pada batas 30 menit)</label>`;
   }
+  if (s.policy === 'protocol') h += sec('manual', 'Kendali manual (SBM, kartu, Pemda)', () => manualHTML());
   h += sec('kartu', 'Semua kartu aksi per tahap', () => `<p class="note">Pemicu, PIC, dan batas waktu dari slide 10. Kartu Normal adalah syarat kesiapan.</p>${cardsHTML(s, false)}`, `${E.CARDS.length} kartu`);
   h += sec('loop', 'Lingkar panic buying', () => loopHTML(s));
   return h;
+}
+
+// manual protocol controls (keyboard letters in kbd); the decision on restrictions stays with Pemda
+function manualHTML() {
+  const b = (a, n, k) => `<button class="sbtn" type="button" data-a="${a}">${n}${k ? `<kbd>${k}</kbd>` : ''}</button>`;
+  const cards = E.CARDS.filter(k => k.st > 0);
+  return `<h3>Tahap (SBM)</h3><div class="row">${b('verify', 'Verifikasi SBM', 'Y')}${b('escalate', 'Naikkan satu tahap', 'E')}</div>
+    <h3>Kartu aksi</h3><p class="note">Jalankan kartu lebih cepat dari jadwal model.</p><div class="row"><select id="selCard" class="sbtn" aria-label="Pilih kartu aksi">${cards.map(k => `<option value="${k.id}">${k.id} · ${esc(k.t)}</option>`).join('')}</select><button class="sbtn" type="button" data-x="card">Jalankan</button></div>
+    <h3>Pemda</h3><p class="note">Hipotetis untuk latihan; keputusan nyata ada di Pemda.</p><div class="row">${b('notify', 'Info awal', 'I')}${b('propose', 'Ajukan usulan', 'J')}${b('approve', 'Setujui', 'A')}${b('reject', 'Tolak', 'X')}</div>
+    <div class="row" style="margin-top:6px"><select id="selApp" class="sbtn" aria-label="Jeda keputusan Pemda">${[0, 6, 12, 24, 48, 72, 96].map(v => `<option value="${v}" ${v === cfg.approvalH ? 'selected' : ''}>Jeda keputusan ${v} jam</option>`).join('')}</select></div>`;
 }
 
 // ----- Indikator
@@ -509,20 +530,12 @@ function liveHTML(s) {
 }
 function metrikHTML(s) {
   let h = `<h2>Metrik sekarang</h2>${liveHTML(s)}`;
-  if (ST.mode === 1) h += sec('data', 'Data harian Bali 1–22 Okt', () => { const rr = E.replayBali(cfg.th[5]).rows; const d = dayOf(s.t);
-    return `<p class="note">Data seluruh SPBU Bali (slide 2, D). Kolom tahap = uji retrospektif bila protokol berlaku (slide 11). Klik baris untuk melompat ke tanggal itu.</p><table><thead><tr><th>Tgl</th><th class="r">Stok</th><th class="r">Masuk</th><th class="r">Terjual</th><th class="r">Hari</th><th>Tahap</th></tr></thead><tbody>${E.BALI.days.map((dd, i) => `<tr class="${dd === d ? 'cur' : ''}" data-day="${dd}" style="cursor:pointer"><td>${dd} Okt</td><td class="r">${nf(E.BALI.stock[i])}</td><td class="r" ${rr[i].sig ? 'style="color:var(--warnInk)"' : ''}>${nf(E.BALI.inflow[i])}</td><td class="r">${nf(E.BALI.sold[i])}</td><td class="r">${nf(E.BALI.stock[i] / E.BALI.dNormal, 2)}</td><td>${lvChip(rr[i].stage)}</td></tr>`).join('')}</tbody></table><p class="note">KL. Hari = stok ÷ 3.027 KL (penjualan normal 1–10 Okt). Angka kuning = BBM masuk &lt; 70% normal (sinyal Waspada).</p>`; }, '22 hari');
-  if (ST.scenario === 'bali') h += sec('retro', 'Uji retrospektif data Bali', () => retroTimeline());
-  h += sec('cmp', 'Tanpa vs dengan protokol (lari penuh)', () => full ? `<p class="note">Kondisi awal, gangguan, dan seed acak sama (${cfg.seed}). ${cfg.panicK.media ? `Uji stres pemberitaan ${nf(cfg.panicK.media, 1)} aktif.` : 'Tanpa uji stres (hasil kalibrasi).'}</p>${cmpTable(full.sb, full.sp)}${observations()}` : '<p class="note">Menghitung dua lari penuh…</p>', full ? 'siap' : '');
-  h += sec('kpi', 'KPI protokol (slide 12)', () => full ? kpiCompact() + `<div class="row"><button class="sbtn" id="bKpiFull" type="button">Tabel lengkap empat kolom</button></div>` : '<p class="note">Menghitung…</p>');
-  h += sec('opp', 'Opportunity loss (dirupiahkan)', () => full ? oppHTML(full.sb, full.sp) : '<p class="note">Menghitung…</p>');
+  if (ST.scenario === 'bali') h += sec('data', 'Data Bali dan uji retrospektif', () => { const tbl = (() => { const rr = E.replayBali(cfg.th[5]).rows; const d = dayOf(s.t);
+    return `<p class="note">Data seluruh SPBU Bali (slide 2, D). Kolom tahap = uji retrospektif bila protokol berlaku (slide 11). Klik baris untuk melompat ke tanggal itu.</p><table><thead><tr><th>Tgl</th><th class="r">Stok</th><th class="r">Masuk</th><th class="r">Terjual</th><th class="r">Hari</th><th>Tahap</th></tr></thead><tbody>${E.BALI.days.map((dd, i) => `<tr class="${dd === d ? 'cur' : ''}" data-day="${dd}" style="cursor:pointer"><td>${dd} Okt</td><td class="r">${nf(E.BALI.stock[i])}</td><td class="r" ${rr[i].sig ? 'style="color:var(--warnInk)"' : ''}>${nf(E.BALI.inflow[i])}</td><td class="r">${nf(E.BALI.sold[i])}</td><td class="r">${nf(E.BALI.stock[i] / E.BALI.dNormal, 2)}</td><td>${lvChip(rr[i].stage)}</td></tr>`).join('')}</tbody></table><p class="note">KL. Hari = stok ÷ 3.027 KL (penjualan normal 1–10 Okt). Angka kuning = BBM masuk &lt; 70% normal (sinyal Waspada).</p>`; })(); return tbl + '<h3>Uji retrospektif: kapan protokol akan bereaksi</h3>' + retroTimeline(); }, '22 hari');
+  h += sec('cmp', 'Hasil: tanpa vs dengan protokol', () => full ? (full ? `<p class="note">Kondisi awal, gangguan, dan seed acak sama (${cfg.seed}). ${cfg.panicK.media ? `Uji stres pemberitaan ${nf(cfg.panicK.media, 1)} aktif.` : 'Tanpa uji stres (hasil kalibrasi).'}</p>${cmpTable(full.sb, full.sp)}${observations()}` : '<p class="note">Menghitung dua lari penuh…</p>') + '<h3>KPI protokol (slide 12)</h3>' + kpiCompact() + `<div class="row"><button class="sbtn" id="bKpiFull" type="button">Tabel lengkap empat kolom</button></div>` + '<h3>Opportunity loss (dirupiahkan)</h3>' + oppHTML(full.sb, full.sp) : '<p class="note">Menghitung dua lari penuh…</p>', full ? 'siap' : '');
   h += sec('tanya', 'Pertanyaan penilai (what-if)', () => `<p class="note">Klik satu pertanyaan. Simulator menyiapkan variabelnya, membuka mode Bandingkan (seed sama), dan melompat ke waktu yang relevan.</p>${WQ.map((w, i) => `<button class="qbtn" data-q="${i}" type="button">${esc(w.q)}</button>`).join('')}${wNote ? `<div class="callout"><b>Sedang dijalankan</b>${esc(wNote)}</div>` : ''}`, `${WQ.length}`);
-  h += sec('robust', 'Uji ketahanan dan Monte Carlo', () => `<div class="row" style="margin:4px 0 8px"><select id="selStress" class="sbtn">${STRESS.map(x => `<option value="${x.v}" ${x.v === cfg.panicK.media ? 'selected' : ''}>Pemberitaan: ${x.n}</option>`).join('')}</select><button class="sbtn" id="bRobust" type="button">Uji ketahanan hasil</button><button class="sbtn" id="bMC" type="button">Monte Carlo 20 seed</button></div><div id="robust">${robustHTML}</div>`);
-  if (!ST.simple) {
-    h += sec('sweep', 'Sapuan parameter (model)', () => `<div class="row"><select id="swP" class="sbtn">${SWEEPS.map((x, i) => `<option value="${i}">${x.n}</option>`).join('')}</select><button class="sbtn" id="swRun" type="button">Jalankan sapuan</button><button class="sbtn" id="bMC2" type="button">Monte Carlo 20 seed</button></div><div id="sweepOut">${sweepHTML}</div>`);
-    h += sec('sens', 'Sensitivitas ambang stok (data Bali)', () => sensTable());
-  }
-  h += sec('log', s.policy === 'protocol' ? 'Log audit protokol' : 'Log kejadian', () => logHTML(s, 120), `${s.log.length}`);
-  h += sec('bcp', 'BCP SPBU (dokumen pendukung)', () => bcpHTML(s));
+  h += sec('lanjut', 'Analisis lanjutan', () => '<h3>Uji ketahanan dan Monte Carlo</h3>' + (`<div class="row" style="margin:4px 0 8px"><select id="selStress" class="sbtn">${STRESS.map(x => `<option value="${x.v}" ${x.v === cfg.panicK.media ? 'selected' : ''}>Pemberitaan: ${x.n}</option>`).join('')}</select><button class="sbtn" id="bRobust" type="button">Uji ketahanan hasil</button><button class="sbtn" id="bMC" type="button">Monte Carlo 20 seed</button></div><div id="robust">${robustHTML}</div>`) + (ST.simple ? '<p class="note">Sapuan parameter dan sensitivitas ambang ada di tampilan lengkap (☰ Menu).</p>' : '<h3>Sapuan parameter (model)</h3>' + (`<div class="row"><select id="swP" class="sbtn">${SWEEPS.map((x, i) => `<option value="${i}">${x.n}</option>`).join('')}</select><button class="sbtn" id="swRun" type="button">Jalankan sapuan</button><button class="sbtn" id="bMC2" type="button">Monte Carlo 20 seed</button></div><div id="sweepOut">${sweepHTML}</div>`) + '<h3>Sensitivitas ambang stok (data Bali)</h3>' + sensTable()));
+  h += sec('log', 'Log dan BCP', () => `<h3>${s.policy === 'protocol' ? 'Log audit protokol' : 'Log kejadian'}</h3>` + logHTML(s, 120) + '<h3>BCP SPBU</h3>' + bcpHTML(s), `${s.log.length}`);
   return h;
 }
 function sideHTML() {
@@ -633,7 +646,7 @@ function goScene(i) {
   const fromT = sim ? sim.t : 0;
   actions = []; cfg = baseCfg(); cfg.panicK.media = sc.stress ?? 0.8; ST.stress = cfg.panicK.media; ST.wDirty = false; ST.pend.clear(); ST.preset = null;
   cfg.verifyMin = sc.manualVerify ? 30 : 20;
-  closeDrawer(); closePops();
+  closePops();
   setMode(sc.mode, true);
   const go = () => { rebuild({ scenario: sc.scenario, policy: sc.policy, toT: sc.at, twinOn: sc.mode === 4 }); ST.until = sc.until ?? null; setRate(sc.rate ?? 5); setRunning(!!sc.run); setCam(sc.cam); ST.loop = !!sc.loop; if (sc.tab) setTab(sc.tab); caption(sc); updAll(true); updBar(); };
   if (sc.fx === 'rewind') { setRunning(false); rewindFx(fromT, sc.at, go); } else go();
@@ -663,6 +676,7 @@ function nextAction(s) {
 function act0(id) { act('card', id, 'Kartu ' + id + ' dijalankan manual'); }
 let actKey = '';
 function updBar() {
+  $('#bar').classList.toggle('demo', ST.scene >= 0 || ST.pres);
   const b = $('#bAct'), a = nextAction(sim); const key = a ? a.label : '';
   if (key !== actKey) { actKey = key; b.textContent = a ? `${a.label}${a.key ? ' ⏎' : ''}` : 'Tidak ada aksi menunggu'; b.disabled = !a; b.classList.toggle('hot', !!a && !a.soft); b.title = a ? 'Aksi yang disarankan sekarang (Enter)' : 'Aksi akan muncul saat protokol meminta keputusan'; }
   if (ST.scene >= 0) {
@@ -691,7 +705,7 @@ function setMode(m, fromScene) {
 }
 function setRate(r) { ST.rate = r; const sel = $('#selRate'); if (sel) sel.value = String(r); }
 function setRunning(on) { ST.running = on; const b = $('#bPlay'); if (b) { b.textContent = on ? '❚❚ Jeda' : '▶ Jalan'; b.classList.toggle('on', on); } }
-function emergencyReset() { actions = []; cfg = baseCfg(); ST.wDirty = false; ST.scene = -1; ST.demoT0 = 0; ST.tab = 'atur'; ST.open = new Set(['g-perilaku']); ST.pend.clear(); ST.preset = null; caption(null); setRunning(false); closeDrawer(); closePops(); setMode(1, true); rebuild({ scenario: 'bali', policy: 'baseline', toT: T(1, 6), twinOn: false }); setRate(5); setCam('iso'); setView(V3 ? '3d' : '2d'); closeModal(); updBar(); toast('Reset darurat: kembali ke awal (1 Okt 06.00, Replay Bali).'); }
+function emergencyReset() { actions = []; cfg = baseCfg(); ST.wDirty = false; ST.scene = -1; ST.demoT0 = 0; ST.tab = 'atur'; ST.open = new Set(); ST.pend.clear(); ST.preset = null; caption(null); setRunning(false); closePops(); setMode(1, true); rebuild({ scenario: 'bali', policy: 'baseline', toT: T(1, 6), twinOn: false }); setRate(5); setCam('iso'); setView(V3 ? '3d' : '2d'); closeModal(); updBar(); toast('Reset darurat: kembali ke awal (1 Okt 06.00, Replay Bali).'); }
 const ALABEL = { supply: 'Gangguan pasokan: separuh kiriman 24 jam ke depan batal', surge: 'Lonjakan permintaan +30% selama 12 jam', panic: 'Panic buying dipicu', stockout: 'Stok dipaksa habis (uji kondisi)', crew: 'Kekurangan operator 12 jam', verify: 'Verifikasi SBM', escalate: 'SBM menaikkan satu tahap', notify: 'Info awal ke Pemda', propose: 'Usulan pembatasan ke Pemda', approve: 'Pemda menyetujui (hipotetis)', reject: 'Pemda menolak (hipotetis)', restrict: 'Pembatasan diaktifkan manual (hipotetis)', backup: 'Operator cadangan dikerahkan', realloc: 'Alokasi ulang pasokan', lanes: 'Jalur motor dan mobil dipisah' };
 function doAct(a) {
   if (a === 'escalate') return act('escalate', 'operator: alasan dicatat saat demo', ALABEL.escalate);
@@ -700,32 +714,19 @@ function doAct(a) {
 }
 function rewind() {
   const sc = ST.scenario; const t0 = sc === 'bali' ? T(3, 22) : sc === 'fiktif' ? T(2, 22) : Math.max(0, (actions.filter(a => a.scope === 'shock').map(a => a.t).sort((a, b) => a - b)[0] ?? sim.t) - 120);
-  const from = sim.t; ST.scene = -1; caption(null); setRunning(false); closeDrawer();
+  const from = sim.t; ST.scene = -1; caption(null); setRunning(false);
   rewindFx(from, t0, () => { setMode(4, true); rebuild({ scenario: sc, policy: 'protocol', toT: t0, twinOn: true }); setRunning(true); setRate(Math.max(ST.rate, 40)); renderTabs(); updAll(true); toast('Rewind: gangguan dan seed sama, kini dengan protokol; panel kecil = tanpa protokol.'); });
 }
 // ---------- laci kendali lengkap, menu, panduan
-function drawerHTML() {
-  const cards = E.CARDS.filter(k => k.st > 0);
-  const g = (t, p, body) => `<div class="dg"><h3>${t}</h3><p>${p}</p><div class="row">${body}</div></div>`;
-  const b = (a, n, k) => `<button class="sbtn" type="button" data-a="${a}">${n}${k ? `<kbd>${k}</kbd>` : ''}</button>`;
-  return g('Jalannya simulasi', 'Kecepatan, mulai ulang skenario, atau putar ulang krisis dengan protokol.', `<select id="selRate2" class="sbtn" aria-label="Kecepatan">${RATES.map(r => `<option value="${r}" ${r === ST.rate ? 'selected' : ''}>${nf(r, r < 1 ? 1 : 0)} mnt/detik</option>`).join('')}</select><button class="sbtn" type="button" data-x="reset">Ulang skenario</button><button class="sbtn" type="button" data-x="rewind">⏪ Rewind krisis<kbd>R</kbd></button><button class="sbtn" type="button" data-x="compare">Bandingkan<kbd>B</kbd></button>`)
-    + g('Tahap (SBM)', 'Verifikasi tahap yang terdeteksi, atau naikkan satu tahap dengan alasan tercatat.', b('verify', 'Verifikasi SBM', 'Y') + b('escalate', 'Naikkan satu tahap', 'E'))
-    + g('Kartu aksi', 'Jalankan kartu lebih cepat dari jadwal model.', `<select id="selCard" class="sbtn" aria-label="Pilih kartu aksi">${cards.map(k => `<option value="${k.id}">${k.id} · ${esc(k.t)}</option>`).join('')}</select><button class="sbtn pri" type="button" data-x="card">Jalankan</button>`)
-    + g('Pemda', 'Keputusan pembatasan ada di Pemda; tombol ini hipotetis untuk latihan.', b('notify', 'Info awal', 'I') + b('propose', 'Ajukan usulan', 'J') + b('approve', 'Setujui', 'A') + b('reject', 'Tolak', 'X') + `<select id="selApp" class="sbtn" aria-label="Jeda keputusan Pemda">${[0, 6, 12, 24, 48, 72, 96].map(v => `<option value="${v}" ${v === cfg.approvalH ? 'selected' : ''}>Jeda keputusan ${v} jam</option>`).join('')}</select>`)
-    + g('Respons lapangan (manual)', 'Tindakan di luar kartu, berlaku di kedua kebijakan.', b('backup', 'Operator cadangan', 'Q') + b('realloc', 'Alokasi ulang pasokan', 'W') + b('lanes', 'Pisah jalur motor/mobil', 'Z') + b('restrict', 'Berlakukan pembatasan', 'L'))
-    + g('Darurat saat presentasi', 'Kembali ke awal tanpa memuat ulang halaman.', `<button class="sbtn" type="button" data-x="emg" style="background:#8f1d22;border-color:#c22c33;color:#fff">Reset darurat<kbd>0 0</kbd></button><button class="sbtn" type="button" data-x="help">Daftar pintasan<kbd>H</kbd></button>`);
-}
-function openDrawer() { $('#drawerBody').innerHTML = drawerHTML(); $('#drawer').classList.add('on'); $('#drawer').setAttribute('aria-hidden', 'false'); closePops(); }
-function closeDrawer() { const d = $('#drawer'); if (!d) return; d.classList.remove('on'); d.setAttribute('aria-hidden', 'true'); }
 function closePops() { $$('.pop').forEach(p => p.classList.remove('on')); $('#bMenu').setAttribute('aria-expanded', 'false'); $('#bGang').setAttribute('aria-expanded', 'false'); }
 function togglePop(id, btn) { const p = $(id), on = !p.classList.contains('on'); closePops(); if (on) { p.classList.add('on'); btn.setAttribute('aria-expanded', 'true'); p.querySelector('button')?.focus(); } }
 function guideModal() {
   openModal('Panduan singkat', [{ t: 'Panduan', html: `<div class="guide">
     <div><i>1</i><span><b>Tekan "▶ Demo 5 menit"</b>Simulator menyiapkan adegan 1. Setelah itu cukup tekan <b>Lanjut ▶</b> (atau →) untuk adegan berikutnya. Setiap adegan mengatur sendiri tanggal, kamera, dan kecepatan.</span></div>
     <div><i>2</i><span><b>Ikuti tombol oranye "Aksi"</b>Saat protokol meminta keputusan (verifikasi SBM, kartu aksi), tombol di bilah bawah menyala oranye. Tekan tombol itu atau Enter.</span></div>
-    <div><i>3</i><span><b>Sisanya ada di "⋯ Kendali" dan "⚡ Gangguan"</b>Gangguan pasokan, panic buying, tombol Pemda, respons lapangan, dan reset darurat tersimpan di sana supaya layar tetap bersih.</span></div>
-    <div><i>4</i><span><b>Panel kanan: Atur · Kerangka · Indikator · Metrik</b>Atur memilih skenario, kebijakan, dan preset, lalu variabel per kelompok (tombol <b>i</b> menjelaskan tiap variabel). Kerangka menunjukkan alur protokol, Indikator tujuh indikator, Metrik angka sekarang serta hasil perbandingan. Empat tab ini sama di semua mode.</span></div></div>
-    <p class="note">Tab di atas (Replay Bali, Tanpa protokol, Dengan protokol, Bandingkan) sama dengan pilihan Kebijakan di tab Atur. 3D/2D dan kamera ada di kanan atas visual.</p>
+    <div><i>3</i><span><b>Ganggu SPBU lewat "⚡ Intervensi"</b>Gangguan pasokan, panic buying, operator kurang, dan respons lapangan ada di satu menu itu. Tombol SBM dan Pemda ada di tab Kerangka; ulang skenario, tema, dan reset darurat di ☰ Menu.</span></div>
+    <div><i>4</i><span><b>Panel kanan: Atur · Kerangka · Indikator · Metrik</b>Atur memilih skenario, preset, dan lima variabel kunci (klik nama variabel untuk penjelasannya); variabel lain terlipat. Kerangka menunjukkan alur protokol, Indikator tujuh indikator, Metrik angka sekarang serta hasil perbandingan. Empat tab ini sama di semua mode.</span></div></div>
+    <p class="note">Mode dipilih di bilah atas (Replay Bali, Tanpa protokol, Dengan protokol, Bandingkan). Tampilan 3D/2D dan kamera ada di satu pilihan di kanan atas visual.</p>
     <div class="row"><button class="sbtn go" type="button" id="gDemo">▶ Mulai demo 5 menit</button><button class="sbtn" type="button" id="gFree">Jelajahi sendiri</button></div>` , after: () => { $('#gDemo').onclick = () => { closeModal(); goScene(0); }; $('#gFree').onclick = closeModal; } }]);
   LS.set('btq.sim.guide2', '1');
 }
@@ -799,7 +800,7 @@ function cycleTheme() { setTheme({ auto: 'light', light: 'dark', dark: 'auto' }[
 function flipTheme() { setTheme(isLight() ? 'dark' : 'light'); }
 
 function helpHTML() {
-  const K = [['Spasi', 'Jalan / jeda'], ['→ / ←', 'Adegan berikut / sebelumnya'], ['Enter', 'Jalankan tombol Aksi (oranye)'], ['1–4', 'Pindah mode (Replay, Tanpa, Dengan protokol, Bandingkan)'], ['+ / −', 'Kecepatan'], ['C', 'Kamera berikut'], ['V', '3D / 2D'], ['M', 'Buka/tutup ⋯ Kendali'], ['T', 'Mode presentasi'], ['N', 'Tema terang / gelap'], ['O', 'Tampilkan bilah kendali di mode presentasi'], ['F', 'Layar penuh'], ['G D U S K', 'Gangguan: pasokan, lonjakan, panic buying, stok habis, operator kurang'], ['Y E', 'Verifikasi SBM, naikkan tahap'], ['I J A X L', 'Info Pemda, ajukan usulan, setujui, tolak, pembatasan'], ['Q W Z', 'Operator cadangan, alokasi ulang, pisah jalur'], ['R', 'Rewind krisis'], ['B', 'Bandingkan'], ['P', 'Tangkapan layar'], ['0 0', 'Reset darurat (tekan 0 dua kali)'], ['H', 'Daftar pintasan'], ['Esc', 'Tutup jendela atau laci']];
+  const K = [['Spasi', 'Jalan / jeda'], ['→ / ←', 'Adegan berikut / sebelumnya'], ['Enter', 'Jalankan tombol Aksi (oranye)'], ['1–4', 'Pindah mode (Replay, Tanpa, Dengan protokol, Bandingkan)'], ['+ / −', 'Kecepatan'], ['C', 'Kamera berikut'], ['V', '3D / 2D'], ['M', 'Kendali manual protokol (tab Kerangka)'], ['T', 'Mode presentasi'], ['N', 'Tema terang / gelap'], ['O', 'Tampilkan bilah kendali di mode presentasi'], ['F', 'Layar penuh'], ['G D U S K', 'Gangguan: pasokan, lonjakan, panic buying, stok habis, operator kurang'], ['Y E', 'Verifikasi SBM, naikkan tahap'], ['I J A X L', 'Info Pemda, ajukan usulan, setujui, tolak, pembatasan'], ['Q W Z', 'Operator cadangan, alokasi ulang, pisah jalur'], ['R', 'Rewind krisis'], ['B', 'Bandingkan'], ['P', 'Tangkapan layar'], ['0 0', 'Reset darurat (tekan 0 dua kali)'], ['H', 'Daftar pintasan'], ['Esc', 'Tutup jendela atau laci']];
   return `<table><tbody>${K.map(k => `<tr><td style="width:130px"><kbd>${k[0]}</kbd></td><td>${k[1]}</td></tr>`).join('')}</tbody></table>`;
 }
 function kpiModal() { if (!full) { clearTimeout(fullTimer); computeFull(); } openModal('KPI protokol: baseline, target, hasil, status', [{ t: 'KPI', html: () => kpiHTML() + `<h2>Manfaat dirupiahkan (opportunity loss)</h2>${oppHTML(full.sb, full.sp)}<h2>Perbandingan lengkap</h2>${cmpTable(full.sb, full.sp)}` }]); }
@@ -810,43 +811,28 @@ function bind() {
   $('#bDemo').onclick = () => goScene(0);
   $('#bPres').onclick = togglePres; $('#opsTog').onclick = () => $('#app').classList.toggle('opsOn');
   $('#bMenu').onclick = e => { e.stopPropagation(); togglePop('#menuPop', $('#bMenu')); };
-  $('#bTheme').onclick = flipTheme;
-  $('#menuPop').onclick = e => { const b = e.target.closest('button'); if (!b) return; closePops(); ({ ui: () => setSimple(!ST.simple), theme: cycleTheme, pres: togglePres, guide: guideModal, kpi: kpiModal, bcp: () => openModal('BCP SPBU: DRA, BIA, prosedur pemulihan', [{ t: 'BCP', html: () => bcpHTML(sim) }]), docs: () => docsModal(0), shot: screenshot, fs: fullscreen, keys: () => openModal('Pintasan papan ketik', [{ t: 'Pintasan', html: helpHTML() }]), emg: emgPress })[b.dataset.menu]?.(); };
+  $('#menuPop').onclick = e => { const b = e.target.closest('button'); if (!b) return; closePops(); ({ ui: () => setSimple(!ST.simple), theme: cycleTheme, pres: togglePres, guide: guideModal, kpi: kpiModal, bcp: () => openModal('BCP SPBU: DRA, BIA, prosedur pemulihan', [{ t: 'BCP', html: () => bcpHTML(sim) }]), docs: () => docsModal(0), charts: () => setChartsOn($('#dock').classList.contains('noCharts')), reset: () => { actions = []; rebuild({ toT: 0 }); setRunning(false); updAll(true); toast('Skenario diulang dari awal.'); }, rewind: () => rewind(), shot: screenshot, fs: fullscreen, keys: () => openModal('Pintasan papan ketik', [{ t: 'Pintasan', html: helpHTML() }]), emg: emgPress })[b.dataset.menu]?.(); };
   $('#bGang').onclick = e => { e.stopPropagation(); togglePop('#gangPop', $('#bGang')); };
   $('#gangPop').onclick = e => { const b = e.target.closest('button'); if (!b) return; closePops(); doAct(b.dataset.a); };
   document.addEventListener('click', e => { if (!e.target.closest('.pop') && !e.target.closest('#bMenu') && !e.target.closest('#bGang')) closePops(); });
-  $('#bMore').onclick = () => $('#drawer').classList.contains('on') ? closeDrawer() : openDrawer();
-  $('#drawerClose').onclick = closeDrawer;
-  $('#drawerBody').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.a) return doAct(b.dataset.a);
-    switch (b.dataset.x) {
-      case 'reset': actions = []; rebuild({ toT: 0 }); setRunning(false); toast('Skenario diulang dari awal.'); break;
-      case 'rewind': rewind(); break;
-      case 'compare': closeDrawer(); setMode(4); break;
-      case 'card': act0($('#selCard').value); break;
-      case 'emg': emgPress(); break;
-      case 'help': openModal('Pintasan papan ketik', [{ t: 'Pintasan', html: helpHTML() }]); break;
-    }
-  });
-  $('#drawerBody').addEventListener('change', e => { if (e.target.id === 'selRate2') setRate(+e.target.value); if (e.target.id === 'selApp') { cfg.approvalH = +e.target.value; toast('Jeda keputusan Pemda: ' + cfg.approvalH + ' jam'); lastSide = ''; } });
   $('#selRate').innerHTML = RATES.map(r => `<option value="${r}">${nf(r, r < 1 ? 1 : 0)} mnt/detik</option>`).join(''); setRate(ST.rate);
   $('#selRate').onchange = e => setRate(+e.target.value);
   $('#bPlay').onclick = () => { if (sim.t >= endT()) rebuild({ toT: 0 }); setRunning(!ST.running); };
   $('#bPrev').onclick = () => goScene(ST.scene < 0 ? 0 : ST.scene - 1);
   $('#bNext').onclick = () => goScene(ST.scene + 1);
   $('#bAct').onclick = () => { const a = nextAction(sim); if (a) a.run(); actKey = ''; updBar(); };
-  $('#bCharts').onclick = () => setChartsOn(!$('#dock').classList.contains('noCharts') ? false : true);
+  $('#charts').addEventListener('click', e => { const b = e.target.closest('[data-ci]'); if (b) pickChart(+b.dataset.ci); });
   $('#mclose').onclick = closeModal; $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
-  $('#camSel').innerHTML = CAMS.map((c, i) => `<option value="${c.id}">Kamera: ${c.n}</option>`).join('');
-  $('#camSel').onchange = e => setCam(e.target.value);
-  $('#bV3').onclick = () => setView('3d'); $('#bV2').onclick = () => setView('2d');
+  $('#camSel').innerHTML = CAMS.map(c => `<option value="${c.id}">3D · ${c.n}</option>`).join('') + '<option value="2d">2D · Denah</option>';
+  $('#camSel').onchange = e => { const v = e.target.value; if (v === '2d') setView('2d'); else { ST.cam = v; setView('3d'); } };
   $('#sideTabs').onclick = e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab); };
   const side = $('#sideBody');
   side.addEventListener('click', e => {
     const b = e.target.closest('button, tr[data-day]'); if (!b) return;
     if (b.dataset.day) { const d = +b.dataset.day; rebuild({ scenario: 'bali', policy: 'baseline', toT: T(d, 7), twinOn: false }); setRunning(false); updAll(true); return; }
     if (b.dataset.card) return act0(b.dataset.card);
+    if (b.dataset.a) return doAct(b.dataset.a);
+    if (b.dataset.x === 'card') return act0($('#selCard').value);
     if (b.dataset.q != null) return runQuestion(+b.dataset.q);
     if (b.dataset.info) { const k = b.dataset.info; if (ST.info.has(k)) ST.info.delete(k); else ST.info.add(k); lastSide = ''; return updSide(true); }
     if (b.dataset.pol) return setPolicy(b.dataset.pol);
@@ -868,6 +854,7 @@ function bind() {
   });
   side.addEventListener('change', e => {
     const t = e.target;
+    if (t.id === 'selApp') { cfg.approvalH = +t.value; toast('Jeda keputusan Pemda: ' + cfg.approvalH + ' jam'); }
     if (t.id === 'selSc') { actions = []; if (ST.mode === 1 && t.value !== 'bali') setMode(2, true); rebuild({ scenario: t.value, policy: ST.mode === 2 || ST.mode === 1 ? 'baseline' : 'protocol', toT: t.value === 'bali' ? T(10, 6) : T(1, 6), twinOn: ST.mode === 4 }); updAll(true); toast('Skenario: ' + E.SCENARIOS[t.value].name); }
     if (t.id === 'selStress') { cfg.panicK.media = +t.value; ST.stress = +t.value; robustHTML = ''; rebuild({ toT: sim.t }); updAll(true); }
     if (t.id === 'cbManual') { cfg.verifyMin = t.checked ? 30 : 20; toast(t.checked ? 'Verifikasi manual: tekan tombol Aksi atau Y; otomatis pada batas 30 menit.' : 'Verifikasi otomatis setelah 20 menit.'); }
@@ -877,12 +864,12 @@ function bind() {
     lastSide = '';
   });
   // collapsible sections: remember which are open; the comparison is computed when first opened
-  side.addEventListener('toggle', e => { const d = e.target; if (!d.matches || !d.matches('details.sec')) return; const id = d.dataset.sec; const was = ST.open.has(id); if (d.open) ST.open.add(id); else ST.open.delete(id); if (was === d.open) return; if (d.open && ['cmp', 'kpi', 'opp'].includes(id) && !full && !fullBusy) scheduleFull(); lastSide = ''; updSide(true); }, true);
+  side.addEventListener('toggle', e => { const d = e.target; if (!d.matches || !d.matches('details.sec')) return; const id = d.dataset.sec; const was = ST.open.has(id); if (d.open) ST.open.add(id); else ST.open.delete(id); if (was === d.open) return; if (d.open && id === 'cmp' && !full && !fullBusy) scheduleFull(); lastSide = ''; updSide(true); }, true);
   document.addEventListener('keydown', onKey);
   document.addEventListener('fullscreenchange', () => setTimeout(resize, 60));
   window.addEventListener('resize', resize);
 }
-function setChartsOn(on) { $('#dock').classList.toggle('noCharts', !on); $('#bCharts').setAttribute('aria-pressed', String(on)); $('#bCharts').textContent = on ? 'Grafik' : 'Grafik ▴'; LS.set('btq.sim.charts', on ? '1' : '0'); setTimeout(() => { resize(); chartsKey = ''; updCharts(true); }, 30); }
+function setChartsOn(on) { $('#dock').classList.toggle('noCharts', !on); const mc = $('#mCharts'); if (mc) mc.innerHTML = on ? 'Sembunyikan grafik<small>Visual SPBU memakai seluruh tinggi layar</small>' : 'Tampilkan grafik<small>Grafik di bawah visual SPBU</small>'; LS.set('btq.sim.charts', on ? '1' : '0'); setTimeout(() => { resize(); chartsKey = ''; updCharts(true); }, 30); }
 function applyWhatIf(scn, t) { rebuild({ scenario: scn, policy: 'protocol', toT: t, twinOn: false }); scheduleFull(); updAll(true); }
 function runQuestion(i) {
   const w = WQ[i]; actions = []; cfg = baseCfg(); cfg.panicK.media = 0; w.set(cfg); ST.stress = cfg.panicK.media; ST.wDirty = false;
@@ -896,7 +883,7 @@ let emgT = 0; function emgPress() { if (performance.now() - emgT < 2000) { emgT 
 function onKey(e) {
   if (e.target.matches('input, select, textarea')) return; if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key;
-  if (k === 'Escape') { closeModal(); closeDrawer(); closePops(); return; }
+  if (k === 'Escape') { closeModal(); closePops(); return; }
   if ($('#modal').classList.contains('on') && k !== 'h' && k !== 'H') return;
   const map = { g: 'supply', d: 'surge', u: 'panic', s: 'stockout', k: 'crew', y: 'verify', e: 'escalate', i: 'notify', j: 'propose', a: 'approve', x: 'reject', l: 'restrict', q: 'backup', w: 'realloc', z: 'lanes' };
   const lk = k.toLowerCase();
@@ -909,7 +896,7 @@ function onKey(e) {
   else if (k === '-' || k === '_') { const i = RATES.indexOf(ST.rate); setRate(RATES[Math.max(0, i - 1)]); }
   else if (lk === 'c') { const i = CAMS.findIndex(c => c.id === ST.cam); setCam(CAMS[(i + 1) % CAMS.length].id); }
   else if (lk === 'v') setView(ST.view === '3d' ? '2d' : '3d');
-  else if (lk === 'm') $('#drawer').classList.contains('on') ? closeDrawer() : openDrawer();
+  else if (lk === 'm') { ST.open.add('manual'); setTab('kerangka'); }
   else if (lk === 't') togglePres();
   else if (lk === 'n') flipTheme();
   else if (lk === 'o') $('#app').classList.toggle('opsOn');
@@ -979,7 +966,7 @@ async function boot() {
   const stObs = new ResizeObserver(() => { stageFit(); if (V3) V3.resize(); }); stObs.observe($('#stage'));
   rebuild({ scenario: 'bali', policy: 'baseline', toT: T(1, 6), twinOn: false });
   setMode(1, true); setRate(5); setRunning(false);
-  if (LS.get('btq.sim.charts') === '0' && !ST.simple) setChartsOn(false); // compact view always shows its two charts
+  if (LS.get('btq.sim.charts') === '0') setChartsOn(false);
   updAll(true); updBar();
   $('#boot').remove();
   requestAnimationFrame(frame);

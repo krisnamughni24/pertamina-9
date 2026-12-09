@@ -18,7 +18,8 @@ Three.js r160 is loaded from a CDN (3D view). `standalone.html` is a single-file
 ## What is in the app
 
 - **Four modes** (top bar): Replay Bali · Tanpa protokol · Dengan protokol · Bandingkan.
-- **Four side-panel tabs in every mode**: Atur (scenario, policy, presets, grouped variables with explanations, Apply/Reset) · Kerangka (protocol flow, stage ladder, action cards, Pemda) · Indikator (seven indicators, groups A/B/C) · Metrik (live numbers; full-run comparison, KPI, opportunity loss, assessor what-if questions, robustness/Monte Carlo, sweeps, log, BCP).
+- **Four side-panel tabs in every mode**: Atur (scenario, presets, five key variables, the rest folded; click a variable's name for its explanation; Apply/Reset) · Kerangka (protocol flow, stage ladder, action cards, Pemda, manual SBM/card/Pemda controls) · Indikator (seven indicators, groups A/B/C) · Metrik (live numbers plus five folded sections: Bali data and retrospective test, results with KPI and opportunity loss, assessor what-if questions, advanced analysis, log and BCP).
+- **Few controls on screen**: top bar = modes, Demo, Menu; one view selector on the stage; bottom bar = play, speed, the action button (only when a decision waits) and the ⚡ Intervensi menu (disturbances and field responses). Everything else lives in ☰ Menu.
 - 3D (toon-shaded, screen-space outlines) and 2D plan views; blocking areas for every asset and vehicle class.
 - A 5-minute guided demo, presenter mode, light and dark themes.
 - In-app documents (☰ Menu): operator manual, audit/change log, and test report.

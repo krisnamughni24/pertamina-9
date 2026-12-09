@@ -87,7 +87,7 @@ const MANUAL = `# Manual operator (Irsan, cadangan: Krisna)
 5. Penghitung waktu ada di tengah bilah bawah: kuning pada 80%, merah bila lewat. Durasi dapat diubah di ☰ Menu → Paket dan unduhan → Cue sheet.
 
 ## 4. Empat mode dan empat tab panel (untuk menjelajah)
-Mode di atas sama dengan pilihan **Kebijakan** di tab Atur. Panel kanan selalu berisi empat tab yang sama, di semua mode dan di tampilan ringkas maupun lengkap.
+Mode dipilih hanya di bilah atas. Panel kanan selalu berisi empat tab yang sama, di semua mode dan di tampilan ringkas maupun lengkap. Bilah bawah hanya berisi ▶ Jalan, kecepatan, tombol Aksi (muncul saat protokol meminta keputusan), dan ⚡ Intervensi; tombol adegan muncul saat demo berjalan.
 
 | Mode | Isi |
 |---|---|
@@ -98,10 +98,10 @@ Mode di atas sama dengan pilihan **Kebijakan** di tab Atur. Panel kanan selalu b
 
 | Tab panel | Isi |
 |---|---|
-| Atur | Skenario, kebijakan, preset (Normal, Panik, Pasokan terganggu), variabel dalam kelompok Permintaan & perilaku, Pasokan, Layanan SPBU, Aturan protokol (Data & model di tampilan lengkap). Tombol **i** menjelaskan variabel dan nilai bawaannya. Ubahan diberi titik kuning dan berlaku setelah **Terapkan**; preset langsung berlaku. |
-| Kerangka | Alur 6 langkah, tangga tahap, verifikasi yang menunggu, kartu berjalan, koordinasi Pemda; bagian lipat: semua kartu aksi, lingkar panic buying. Di Replay: yang tercatat terjadi dan akar masalah. |
+| Atur | Skenario, preset (Normal, Panik, Pasokan terganggu), lima variabel kunci (tekanan pemberitaan, pengali kedatangan, lead time kiriman, jeda persetujuan Pemda, pool operator), lalu **Variabel lainnya** terlipat. Klik nama variabel untuk penjelasan dan nilai bawaannya. Ubahan diberi titik kuning dan berlaku setelah **Terapkan**; preset langsung berlaku. |
+| Kerangka | Alur 6 langkah, tangga tahap, verifikasi yang menunggu, kartu berjalan, koordinasi Pemda; bagian lipat: kendali manual (verifikasi SBM, naikkan tahap, jalankan kartu, tombol Pemda), semua kartu aksi, lingkar panic buying. Di Replay: yang tercatat terjadi dan akar masalah. |
 | Indikator | Kelompok A/B/C dan tujuh indikator dengan ambang; bagian lipat: cara hitung indikator 4. |
-| Metrik | Angka sekarang (stok, antrean, tunggu, terlayani, batal antre, stok habis); bagian lipat: data harian Bali, uji retrospektif, tanpa vs dengan protokol, KPI, opportunity loss, 12 pertanyaan penilai (dijalankan di mode Bandingkan), uji ketahanan dan Monte Carlo, sapuan parameter dan sensitivitas ambang (tampilan lengkap), log, BCP. |
+| Metrik | Angka sekarang (stok, antrean, tunggu, terlayani, batal antre, stok habis), lalu lima bagian lipat: Data Bali dan uji retrospektif; Hasil tanpa vs dengan protokol (tabel, KPI, opportunity loss); 12 pertanyaan penilai (dijalankan di mode Bandingkan); Analisis lanjutan (uji ketahanan, Monte Carlo; sapuan dan sensitivitas di tampilan lengkap); Log dan BCP. |
 
 ## 5. Membaca tahap dan indikator
 - Waspada: salah satu kelompok di ambang Waspada (kelompok A dihitung bila 2 dari 3 indikator sepakat). Indikator 5 Waspada bila ketahanan stok < 0,90 hari, BBM masuk < 70% normal, atau proyeksi stok terminal dari S&D < 3 hari. Isi tahap Waspada sengaja murah: pemantauan ketat dan koordinasi.
@@ -346,6 +346,15 @@ const TRACE = `# Matriks keterlacakan slide → fitur (deck 13 slide)
 const AUDIT = `# Catatan audit
 
 Catatan perubahan, temuan data, dan keputusan model. Tidak ada data historis yang diubah; semua penyesuaian dicatat di sini.
+
+## Tampilan dirampingkan (9 Des 2026, malam)
+Permintaan: tombol dan panel jangan terlalu banyak. Semua fungsi tetap ada; yang berubah hanya letaknya. Engine, data, dan angka hasil tidak berubah.
+1. **Bilah atas**: mode, Demo 5 menit, ☰ Menu. Tombol tema pindah ke Menu (tombol N tetap), tombol Presentasi hanya muncul untuk keluar dari mode presentasi.
+2. **Visual**: satu pilihan tampilan berisi kamera 3D dan "2D · Denah" menggantikan tombol 3D/2D plus daftar kamera. Chip "Tanpa/Dengan protokol" dihapus karena mode sudah terlihat di bilah atas.
+3. **Bilah bawah**: dari delapan kendali menjadi empat. Tombol adegan (◀, Lanjut ▶) hanya muncul saat demo atau presentasi; tombol Aksi hanya muncul bila ada keputusan menunggu. Laci "⋯ Kendali" dihapus: gangguan dan respons lapangan digabung dalam satu menu **⚡ Intervensi**; verifikasi SBM, naikkan tahap, jalankan kartu, dan tombol Pemda pindah ke tab Kerangka (bagian Kendali manual, tombol M); ulang skenario dan rewind pindah ke Menu. Tombol Grafik pindah ke Menu.
+4. **Grafik**: tampilan ringkas menampilkan satu grafik dengan pilihan di judulnya (mis. Stok · Antrean · Tunggu); tampilan lengkap tetap menampilkan semua berdampingan.
+5. **Tab Atur**: pilihan Kebijakan dihapus (sama dengan bilah atas); lima variabel kunci tampil, 21 lainnya terlipat dalam satu bagian. Tombol i diganti nama variabel yang bisa diklik; "Kembalikan bawaan" menjadi tautan.
+6. **Tab Metrik**: sebelas bagian lipat diringkas menjadi lima.
 
 ## Peta SPBU pilot Bali dan panel empat tab (9 Des 2026, siang)
 Engine, data historis, ambang bawaan, dan angka hasil model tidak berubah. Yang berubah: peta dan aset 3D/2D, serta susunan panel kanan.
